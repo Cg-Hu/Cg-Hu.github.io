@@ -130,7 +130,6 @@
 
     <section id="publications">
       <h2 data-en="Selected publications">代表论文</h2>
-      <p class="author-note" id="equal-note"><sup>*</sup> <span data-en="Equal contribution (co-first authors).">共同第一作者，贡献相同。</span></p>
       <article id="gemtalk" class="publication">
         <img src="./assets/expression.svg" alt="" width="184" height="110">
         <div><p class="venue">ACM MM 2026 <span data-en="First author">第一作者</span></p>
@@ -161,7 +160,7 @@
         <img src="./assets/retrieval.svg" alt="" width="184" height="110" loading="lazy">
         <div><p class="venue">EMNLP 2026 · Oral <span data-en="Co-first author">共同第一作者</span></p>
           <h3><a href="https://arxiv.org/abs/2511.18715">HuggingR⁴: A Progressive Reasoning Framework for Discovering Optimal Model Companions</a></h3>
-          <p class="authors" aria-describedby="equal-note"><span class="equal">Shaoyin Ma<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Huiqiong Wang, Li Sun, Mingli Song, Jie Song</p>
+          <p class="authors"><span class="equal">Shaoyin Ma<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Huiqiong Wang, Li Sun, Mingli Song, Jie Song</p>
           <ul class="work-points">
             <li><strong data-en="Motivation.">动机：</strong> <span data-en="A model card can match the words in a query without offering the capability the user needs. The task is to select a usable tool from a large model hub, not simply to retrieve a relevant description.">在 Hugging Face 上，模型说明与查询相关，并不意味着模型能完成用户的任务。选型需要验证候选模型的能力，而不只是找到描述最相似的模型卡。</span></li>
             <li><strong data-en="Method.">方法：</strong> <span data-en="Dual-stream retrieval proposes candidates. Across reasoning rounds, the system refines the requirements, narrows the pool and backtracks when a choice fails. A sliding context window limits token use as the hub grows.">双流检索先给出候选，再通过多轮推理细化任务约束、逐步缩小范围；选型失败时回溯先前的判断。用滑动窗口保留当前轮需要的信息，控制上下文开销。</span></li>
@@ -174,7 +173,7 @@
         <img src="./assets/quantization.svg" alt="" width="184" height="110" loading="lazy">
         <div><p class="venue"><b data-en="Survey · Preprint · Under review at IJCV">综述 · 预印本 · IJCV 在审</b> <span data-en="Co-first author">共同第一作者</span></p>
           <h3><a href="https://arxiv.org/abs/2505.05215">Diffusion Model Quantization: A Review</a></h3>
-          <p class="authors" aria-describedby="equal-note"><span class="equal">Qian Zeng<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Mingli Song, Jie Song</p>
+          <p class="authors"><span class="equal">Qian Zeng<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Mingli Song, Jie Song</p>
           <ul class="work-points">
             <li><strong data-en="Motivation.">动机：</strong> <span data-en="Many quantization surveys focus on language models. For diffusion models, reduced precision affects a sequence of denoising steps, raising a different question: how much generation quality is retained?">已有量化综述多关注大语言模型。扩散模型要经历多步去噪，低精度计算最终能保留多少生成质量，是需要单独考察的问题。</span></li>
             <li><strong data-en="Scope.">综述范围：</strong> <span data-en="We organize quantization methods for diffusion models. The review includes post-training quantization (PTQ) for diffusion transformers (DiTs): how to quantize an already-trained generator rather than train a low-precision model from scratch.">系统梳理扩散模型量化方法，其中一条主线是扩散 Transformer（DiT）的训练后量化（PTQ）：面对已有生成模型，如何在不从头训练的前提下降低计算精度。</span></li>
