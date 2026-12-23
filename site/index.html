@@ -47,8 +47,8 @@
       <div class="intro-text">
         <p class="zh">你好，我是胡成功。我在浙江大学视觉智能与模式分析实验室（VIPA）从事研究，导师为<strong>宋明黎教授</strong>与<strong>宋杰副教授</strong>。</p>
         <p class="en" lang="en">I’m Chenggong Hu, a master’s student in the Visual Intelligence and Pattern Analysis (VIPA) Lab at Zhejiang University, advised by <strong>Prof. Mingli Song</strong> and <strong>Assoc. Prof. Jie Song</strong>.</p>
-        <p class="zh">我的研究以<strong>视频生成</strong>为主，聚焦数字人与实时流式长视频，也在探索<a href="#research">世界模型与数字人面部的具身智能</a>。我希望让数字人既能听懂对话，也能用目光、表情和动作自然地回应。</p>
-        <p class="en" lang="en">I study <strong>video generation</strong>, especially digital humans and real-time video streaming with generative models. I also explore <a href="#research">world models and embodied facial behavior</a> so that digital humans can respond to a conversation through gaze, expression and motion.</p>
+        <p class="zh">我的研究以<strong>视频生成</strong>为主，聚焦数字人与实时流式长视频，也在探索<a href="#research">世界模型</a>。在<a href="#robot-face">数字人面部的具身智能</a>方向，我研究如何从二维视频中恢复三维面部运动，并用它驱动真实机器人的面部。</p>
+        <p class="en" lang="en">I study <strong>video generation</strong>, especially digital humans and real-time streaming video generation, and I also explore <a href="#research">world models</a>. My work on <a href="#robot-face">facial embodiment</a> asks how to recover 3D facial motion from 2D video and use it to drive a physical robot face.</p>
         <div class="highlights">
           <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></svg>
             <p class="zh">目前已录用 <strong>CCF-A 一作 ×2</strong>（<a href="#gemtalk">ACM MM 2026</a>、<a href="#slddm">AAAI 2026</a>）、<strong>NLP 顶会共同一作 ×1</strong>（<a href="#huggingr4">EMNLP 2026 Oral</a>），另有 <strong>3 篇在投</strong>（CVPR ×2、<a href="#quantization">IJCV ×1</a>）。</p>
@@ -120,8 +120,8 @@
         <li><h3><svg class="icon" aria-hidden="true"><use href="./assets/research-icons.svg#world"/></svg><span data-en="World models for interaction">面向交互的世界模型</span></h3>
           <p data-en="If a person moves a cup and the camera turns away, where should the cup be when the camera returns? I study how video models can track the effects of actions and retain a consistent scene across views.">当人物把杯子移到桌边，镜头移开再转回来，杯子应该还在那里。我想让视频模型记住动作给环境带来的变化，并在视角切换后，仍能推演出前后一致的场景。</p>
         </li>
-        <li><h3><svg class="icon" aria-hidden="true"><use href="./assets/research-icons.svg#face"/></svg><span data-en="Embodied facial behavior">数字人面部的具身智能</span></h3>
-          <p data-en="Listening is part of a conversation, too. I explore how an avatar can use speech, gaze and the surrounding scene to decide when to look up, nod or change expression, then adapt to the other person’s response.">数字人听别人说话时，也需要作出回应。我在探索如何结合语音、对方的视线和周围环境，决定何时对视、点头或改变表情，再根据对方的反应调整下一步动作。</p>
+        <li id="robot-face"><h3><svg class="icon" aria-hidden="true"><use href="./assets/research-icons.svg#face"/></svg><span data-en="Facial embodiment: from video to a physical robot face">数字人面部的具身智能：从视频到机器人脸</span></h3>
+          <p data-en="How can a physical robot reproduce a smile from a 2D video of a digital human? I study how to recover a time-varying 3D representation of the facial motion, then map it to control signals for the robot’s face. The goal is for the physical face to reproduce the expression’s timing and intensity, not just to render it on screen.">怎样让真实机器人的脸复现二维数字人视频中的一个微笑？我研究如何把视频中的面部运动还原为随时间变化的三维表征，再把它映射为机器人面部的控制信号。目标不只是渲染一张会动的脸，而是让实体机器人按视频中的时序和幅度做出相应的表情。</p>
         </li>
       </ul>
     </section>
