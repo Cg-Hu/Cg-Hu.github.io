@@ -1,0 +1,53 @@
+name: Deploy research homepage
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Public site release tag
+        required: true
+        default: website-v1
+      manifest_sha256:
+        description: Expected SHA-256 of SHA256SUMS
+        required: true
+        default: d1e81c8dfad2668087d3ba9ece91d407ccd15418cb07f2a4609988c5b8ce0971
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Download and verify the rendered website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+          EXPECTED: ${{ inputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ $EXPECTED =~ ^[0-9a-f]{64}$ ]]
+          mkdir downloads site
+          gh release download "$RELEASE" -R "$GITHUB_REPOSITORY" -D downloads -p 'site.tar.gz.part-*' -p SHA256SUMS
+          cd downloads
+          printf '%s  SHA256SUMS\n' "$EXPECTED" | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          cat site.tar.gz.part-* | tar --no-same-owner -xzf - -C ../site
+          test -s ../site/index.html
+          test -s ../site/about/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
