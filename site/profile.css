@@ -94,7 +94,13 @@ time { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .87re
 .publication h3 a { color: inherit; }
 .authors { color: var(--quiet); margin: 5px 0; font: .875rem/1.55 Arial, sans-serif; }
 .publication p:not(.venue,.authors), .record p { font-size: .93rem; }
-.paper-links { gap: 17px; font: 500 .86rem/1.6 Arial, sans-serif; margin-top: 5px; }
+.paper-links { gap: 17px; font: 500 .86rem/1.6 Arial, sans-serif; margin-top: 10px; }
+.publication > img { align-self: start; margin-top: 4px; }
+.work-points { margin: 9px 0 0; padding-inline-start: 1.25em; font-size: .93rem; line-height: 1.72; }
+.work-points li + li { margin-top: 6px; }
+.work-points li::marker { color: #7792a5; }
+#experience .work-points { grid-column: 2; margin-top: 3px; }
+@media (max-width: 570px) { #experience .work-points { grid-column: 1/-1; } }
 .record + .record { margin-top: 20px; }
 .record div { justify-content: space-between; gap: 4px 16px; align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; }
 .record h3 { font-size: 1.03rem; font-weight: 650; }

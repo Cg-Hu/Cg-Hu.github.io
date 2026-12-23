@@ -136,7 +136,11 @@
         <div><p class="venue">ACM MM 2026 <span data-en="First author">第一作者</span></p>
           <h3><a href="https://arxiv.org/abs/2608.00663">Geometry-guided Emotion Modulation for Controllable and Photorealistic Emotional Talking Face Generation</a></h3>
           <p class="authors"><b>Chenggong Hu</b>, Shaoyin Ma, Yi Wang, Li Sun, Mingli Song, Jie Song</p>
-          <p data-en="GemTalk uses facial geometry to adjust expression intensity without losing lip synchronization or fine facial details.">GemTalk 用面部几何信息调节表情强度，同时保留唇音同步和面部纹理。</p>
+          <ul class="work-points">
+            <li><strong data-en="Motivation.">动机：</strong> <span data-en="The same line can be spoken with a faint smile or a broad grin. Implicit facial features preserve texture but offer no direct control over intensity; geometry alone is easier to edit but can lose texture and identity.">同一句台词可以带着微笑，也可以笑得很开。隐式面部特征能保留纹理，却很难单独调节笑容的强度；只用显式几何驱动，又容易损失面部细节和人物特征。</span></li>
+            <li><strong data-en="Method.">方法：</strong> <span data-en="We use facial blendshape coefficients to modulate a learned emotion representation. The coefficients provide a continuous control over intensity, while conflict-aware training and adaptive smoothing keep expressions consistent across frames.">用显式面部混合系数调节隐式情感表征，让表情强度连续可调，而不必重新指定整张脸。训练中处理相互冲突的监督信号，再用自适应平滑减少相邻帧的表情跳变。</span></li>
+            <li><strong data-en="Results.">结果：</strong> <span data-en="On MEAD and RAVDESS, Fréchet Video Distance (FVD) fell by 5.96% and emotion recognition accuracy rose by 8.15% relative to the comparison methods. The model also outperformed several non-emotional baselines on HTDF.">在 MEAD 和 RAVDESS 上，相比对比方法，视频生成质量指标 FVD 降低 5.96%，情感识别准确率提升 8.15%。在不要求情感控制的 HTDF 上，也优于多种常规人脸生成方法。</span></li>
+          </ul>
           <div class="paper-links"><a href="https://arxiv.org/abs/2608.00663">arXiv</a><a href="https://arxiv.org/pdf/2608.00663">PDF</a></div>
         </div>
       </article>
@@ -145,7 +149,11 @@
         <div><p class="venue">AAAI 2026 <span data-en="First author">第一作者</span></p>
           <h3><a href="https://arxiv.org/abs/2603.16747">Semi-supervised Latent Disentangled Diffusion Model for Textile Pattern Generation</a></h3>
           <p class="authors"><b>Chenggong Hu</b>, Yi Wang, Mengqi Xue, Haofei Zhang, Jie Song, Li Sun</p>
-          <p data-en="SLDDM-TPG separates textile patterns from wrinkles and lighting, using both paired and unpaired photographs to recover flat designs.">SLDDM-TPG 将印花与褶皱、光照分离，让没有配对设计稿的服装照片也能参与训练。</p>
+          <ul class="work-points">
+            <li><strong data-en="Motivation.">动机：</strong> <span data-en="In a garment photograph, folds bend the printed motif and shadows can look like part of the design. Supervised reconstruction also requires the original flat design, which is unavailable for many photos.">从实拍衣物还原平面设计稿时，褶皱会扭曲花纹，阴影也容易被当成印花。只用配对数据训练，还会舍弃大量找不到原始设计稿的服装照片。</span></li>
+            <li><strong data-en="Method and data.">方法与数据：</strong> <span data-en="A latent disentanglement network separates the motif from deformation and lighting. A cross-domain consistency constraint lets unpaired photos contribute to training. We built CTP-HD with over 9,000 garment–design pairs and over 10,000 additional unpaired photos.">在潜空间中将纹样内容与形变、光照分离，再用跨域一致性约束让未配对照片参与训练。为此构建了 CTP-HD：包含 9,000 余对服装照片与设计稿，以及 1 万余张未配对照片。</span></li>
+            <li><strong data-en="Results.">结果：</strong> <span data-en="On CTP-HD, structural similarity (SSIM) improved by 0.12 against comparison methods. The trained model also transferred to VITON-HD without additional training.">在 CTP-HD 上，重建纹样的结构相似性（SSIM）较对比方法提高 0.12；同一模型无需额外训练，即可迁移到 VITON-HD。</span></li>
+          </ul>
           <div class="paper-links"><a href="https://arxiv.org/abs/2603.16747">arXiv</a><a href="https://arxiv.org/pdf/2603.16747">PDF</a><a href="https://github.com/Cg-Hu/SLDDM-TPG">Code</a></div>
         </div>
       </article>
@@ -154,16 +162,24 @@
         <div><p class="venue">EMNLP 2026 · Oral <span data-en="Co-first author">共同第一作者</span></p>
           <h3><a href="https://arxiv.org/abs/2511.18715">HuggingR⁴: A Progressive Reasoning Framework for Discovering Optimal Model Companions</a></h3>
           <p class="authors" aria-describedby="equal-note"><span class="equal">Shaoyin Ma<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Huiqiong Wang, Li Sun, Mingli Song, Jie Song</p>
-          <p data-en="A model may match a query but still fail the task. HuggingR⁴ retrieves, compares and reconsiders candidates over multiple rounds.">模型描述相关，不代表模型能完成任务。HuggingR⁴ 通过多轮检索、比较与回溯，逐步筛选候选模型。</p>
+          <ul class="work-points">
+            <li><strong data-en="Motivation.">动机：</strong> <span data-en="A model card can match the words in a query without offering the capability the user needs. The task is to select a usable tool from a large model hub, not simply to retrieve a relevant description.">在 Hugging Face 上，模型说明与查询相关，并不意味着模型能完成用户的任务。选型需要验证候选模型的能力，而不只是找到描述最相似的模型卡。</span></li>
+            <li><strong data-en="Method.">方法：</strong> <span data-en="Dual-stream retrieval proposes candidates. Across reasoning rounds, the system refines the requirements, narrows the pool and backtracks when a choice fails. A sliding context window limits token use as the hub grows.">双流检索先给出候选，再通过多轮推理细化任务约束、逐步缩小范围；选型失败时回溯先前的判断。用滑动窗口保留当前轮需要的信息，控制上下文开销。</span></li>
+            <li><strong data-en="Results.">结果：</strong> <span data-en="In evaluations across multiple LLMs, workability reached 92.03% and reasonability 82.46%. Token consumption was 14.5% of the baseline’s.">在多种大语言模型上评测，选型可用性（workability）达到 92.03%，合理性（reasonability）达到 82.46%；消耗的 token 仅为基线的 14.5%。</span></li>
+          </ul>
           <div class="paper-links"><a href="https://arxiv.org/abs/2511.18715">arXiv</a><a href="https://arxiv.org/pdf/2511.18715">PDF</a></div>
         </div>
       </article>
       <article id="quantization" class="publication">
         <img src="./assets/quantization.svg" alt="" width="184" height="110" loading="lazy">
-        <div><p class="venue"><b data-en="Survey · Preprint">综述 · 预印本</b> <span data-en="Co-first author">共同第一作者</span></p>
+        <div><p class="venue"><b data-en="Survey · Preprint · Under review at IJCV">综述 · 预印本 · IJCV 在审</b> <span data-en="Co-first author">共同第一作者</span></p>
           <h3><a href="https://arxiv.org/abs/2505.05215">Diffusion Model Quantization: A Review</a></h3>
           <p class="authors" aria-describedby="equal-note"><span class="equal">Qian Zeng<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Mingli Song, Jie Song</p>
-          <p data-en="I reviewed and reproduced post-training quantization methods for diffusion transformers (DiTs).">我负责扩散 Transformer（DiT）的训练后量化部分，梳理并复现代表性方法。</p>
+          <ul class="work-points">
+            <li><strong data-en="Motivation.">动机：</strong> <span data-en="Many quantization surveys focus on language models. For diffusion models, reduced precision affects a sequence of denoising steps, raising a different question: how much generation quality is retained?">已有量化综述多关注大语言模型。扩散模型要经历多步去噪，低精度计算最终能保留多少生成质量，是需要单独考察的问题。</span></li>
+            <li><strong data-en="Scope.">综述范围：</strong> <span data-en="We organize quantization methods for diffusion models. The review includes post-training quantization (PTQ) for diffusion transformers (DiTs): how to quantize an already-trained generator rather than train a low-precision model from scratch.">系统梳理扩散模型量化方法，其中一条主线是扩散 Transformer（DiT）的训练后量化（PTQ）：面对已有生成模型，如何在不从头训练的前提下降低计算精度。</span></li>
+            <li><strong data-en="My contribution.">个人贡献：</strong> <span data-en="I led the section on DiT post-training quantization, compared the design choices of representative methods and reproduced a subset of them. The accompanying repository is linked below.">我负责 DiT 训练后量化部分，逐项比较代表性方法的设计差异，并复现了其中部分工作。文末 Code 链接提供配套仓库。</span></li>
+          </ul>
           <div class="paper-links"><a href="https://arxiv.org/abs/2505.05215">arXiv</a><a href="https://arxiv.org/pdf/2505.05215">PDF</a><a href="https://github.com/TaylorJocelyn/Diffusion-Model-Quantization">Code</a></div>
         </div>
       </article>
@@ -174,17 +190,31 @@
       <article class="record" id="tencent">
         <img src="./assets/tencent.webp" alt="">
         <div><h3 data-en="Tencent · QQ GY-Lab">腾讯 · QQ 影像中心（QQ GY-Lab）</h3><time data-en="Jun 2026 – Present">2026.06 至今</time></div>
-        <p data-en="I work on streaming video generation for interactive avatars. I distilled a 30-step model to four steps and separated identity memory from motion history to reduce identity drift and repetitive movements. In the demo, users can change the avatar’s actions or surroundings while the video is playing.">我负责实时数字人的流式视频生成，通过蒸馏将推理从 30 步缩短至 4 步。为减少长视频中的身份漂移与动作重复，我将人物身份和运动历史分开管理。在交互演示中，用户可以边看边修改指令，改变人物动作或所处场景。</p>
+        <ul class="work-points">
+          <li><strong data-en="From clips to a live stream.">项目动机：</strong> <span data-en="The original bidirectional generator produced roughly ten-second clips in one pass. For a live avatar, the next chunk must depend on the video already played and the latest instruction, without knowing future frames.">原有双向模型一次生成约十秒的片段。实时数字人不能等整段视频生成再播放：它必须根据已经播出的画面和用户刚给的指令，继续生成下一段。</span></li>
+          <li><strong data-en="Training and distillation.">流式训练与蒸馏：</strong> <span data-en="Starting from LTX-2.3, I trained with block-causal teacher forcing, added diffusion forcing, then moved to Self Replay Forcing so the student learned from its own generated history. DMD and a perceptual loss reduced sampling from 30 steps to 4.">基于 LTX-2.3，先用 Teacher Forcing 训练块因果模型，再混合 Diffusion Forcing，最后用 Self Replay Forcing 重放模型自己生成的历史。结合 DMD 与感知损失，将推理从 30 步蒸馏至 4 步。</span></li>
+          <li><strong data-en="Long-run stability.">长时间生成：</strong> <span data-en="I introduced blank chunks to reduce reliance on a few past frames and separated identity memory from recent motion in the KV cache. In a continuous 20-minute run, the avatar retained its identity without falling into repetitive motion.">引入空白视频块，减少对少数历史帧的过度依赖；将 KV 缓存中的身份记忆与运动历史分开管理。在连续 20 分钟的生成样例中，人物身份保持一致，动作仍然连贯。</span></li>
+          <li><strong data-en="Interactive demo.">交互与实测：</strong> <span data-en="By including mid-sequence prompt changes during training, the demo can switch actions, objects or scenes while playing. On one H20 GPU, a 5-second clip at 768 × 512 took 3.27 seconds to generate.">在训练序列中加入中途更换提示词的样本，让用户可以边看边切换动作、物体或场景。实时数字人演示中，单张 H20 生成 5 秒、768 × 512 的视频耗时 3.27 秒。</span></li>
+        </ul>
       </article>
       <article class="record" id="kuaishou">
         <img src="./assets/kuaishou.webp" alt="">
         <div><h3 data-en="Kuaishou · Foundation Models and Applications">快手 · 基础大模型与应用部</h3><time data-en="May – Jun 2026">2026.05 — 2026.06</time></div>
-        <p data-en="I built and deployed an editing pipeline for product videos. It removes duplicate shots, writes narration to music cues, then checks the cuts against the recorded voiceover and adjusts only those close to a beat. I also used video editing models to remove subtitles and blurred overlays.">我搭建并上线了电商短视频自动剪辑流程。系统先筛选素材、去除重复镜头，再按音乐节奏生成脚本。配音完成后，根据实际切换时间重新匹配音乐，只微调接近鼓点的镜头。我还用视频编辑模型清理了素材中的字幕和毛玻璃遮挡。</p>
+        <ul class="work-points">
+          <li><strong data-en="Editing pipeline.">项目目标：</strong> <span data-en="The team already produced product showcases to bring viewers to live streams. I reused its footage filters and added Qwen3-14B scriptwriting, IndexTTS-2 narration, cover generation and final editing to produce a motivational voiceover format.">团队已有为直播间引流的商品展示短片，我负责新增励志旁白类带货视频。复用素材筛选环节后，串联 Qwen3-14B 写稿、IndexTTS-2 配音、封面生成和混剪，打通从原始素材到成片的流程。</span></li>
+          <li><strong data-en="Shot selection and music.">去重与卡点：</strong> <span data-en="I removed duplicates by file path, source shot and visual similarity (aHash). The model chooses music by style and beat timestamps before writing; after narration, the pipeline checks the actual cut times against the music library. If another track fits better, both versions go to editing. Only cuts within 0.25 seconds of a beat are retimed.">按文件路径、同源分镜和画面相似度（aHash）做三层去重。写稿前，模型按风格和鼓点选曲；配音后，再用实际切换时间复核曲库。有更合适的曲子就各出一版，只对距鼓点不超过 0.25 秒的切换点做变速对齐。</span></li>
+          <li><strong data-en="Footage quality and variety.">素材提质与扩充：</strong> <span data-en="Wan2.1-VACE-14B removed subtitles and blurred overlays. With Omni-vLLM, editing a clip went from over ten minutes to 2–3 minutes. I also combined first/last-frame generation, motion editing and Seedance 2.0 to show the same item in different poses and scenes.">用 Wan2.1-VACE-14B 去除字幕和毛玻璃遮挡，经 Omni-vLLM 加速，单条编辑从十几分钟缩短至 2–3 分钟。结合首尾帧生成、动作编辑和 Seedance 2.0，为同一商品补充不同动作和场景的展示素材。</span></li>
+          <li><strong data-en="Production results.">上线效果：</strong> <span data-en="Beat alignment at shot transitions improved by 37.2%. After rollout, the click-through rate of the embedded commerce link improved by 18.9% across the shopping videos.">画面切换卡点率提升 37.2%；策略上线后，整体带货短视频的软链点击率提升 18.9%。</span></li>
+        </ul>
       </article>
       <article class="record" id="csg">
         <img src="./assets/csg.webp" alt="">
         <div><h3 data-en="China Southern Power Grid · Digital Substations">南方电网 · 数字变电事业部</h3><time data-en="Sep – Nov 2025">2025.09 — 2025.11</time></div>
-        <p data-en="In Guangzhou and Hainan, I worked on computer vision for electrical safety. My work covered worker safety monitoring and detecting 17 types of energized components at substations.">我在广州、海南参与电力作业安全防控项目，研究如何从现场画面中识别作业人员与带电设备，负责变电站内 17 类带电部件的目标检测。</p>
+        <ul class="work-points">
+          <li><strong data-en="Field data.">任务与数据：</strong> <span data-en="In Guangzhou and Hainan, I worked on recognizing worker safety behaviors in substation camera footage. I collected and annotated examples of on-site work and supplemented them with generated images and video.">在广州、海南参与变电站作业安全识别。围绕现场摄像头需要识别的作业行为，采集并标注真实样本，再用生成图像和视频补充训练数据。</span></li>
+          <li><strong data-en="Recognition.">识别方法：</strong> <span data-en="Rather than classify behaviors with a detector on the whole frame, I first localized each worker and then classified behaviors within the person crop. In the project comparison, accuracy improved by 25.8% over direct detection. My equipment-detection work covered 17 types of energized components.">不直接在整帧里判断行为，而是先检测人员，再在每个人的裁剪区域做行为分类。项目对比中，准确度较直接目标检测提升 25.8%。设备检测部分覆盖 17 类带电部件。</span></li>
+          <li><strong data-en="Deployment.">工程落地：</strong> <span data-en="I packaged the training and inference interfaces, integrated them with the on-site camera feeds, and deployed the system in both test and production environments.">封装训练和推理接口，与现场摄像头视频流联调，完成测试环境和生产环境的部署。</span></li>
+        </ul>
       </article>
     </section>
 
