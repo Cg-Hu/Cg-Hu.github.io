@@ -13,11 +13,24 @@
   <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
   <script src="./profile.js" defer></script>
 </head>
-<body id="top">
+<body>
   <a class="skip" href="#about" data-en="Skip to biography">跳到个人简介</a>
-  <header>
-    <nav aria-label="Main">
-      <a class="brand" href="#top"><img src="./assets/mark.svg" width="26" height="26" alt="">Chenggong Hu</a>
+  <div class="page-layout">
+    <aside class="profile-rail" aria-labelledby="name">
+      <img class="portrait" src="./assets/chenggong-hu.webp" width="640" height="800" fetchpriority="high" alt="胡成功 Chenggong Hu">
+      <div class="identity">
+        <h1 id="name"><span>胡成功</span> <span lang="en">Chenggong Hu</span></h1>
+        <p class="affiliation"><a href="https://www.zju.edu.cn/" data-en="Zhejiang University">浙江大学</a> <span class="divider" aria-hidden="true">·</span> <a href="https://www.vipazoo.cn/" data-en="VIPA Lab">VIPA 实验室</a><br><span data-en="M.Sc. student, Artificial Intelligence">人工智能硕士研究生</span></p>
+      </div>
+      <p class="rail-bio" data-en="Video generation & digital humans">研究视频生成与数字人</p>
+      <div class="contacts">
+        <a href="mailto:huchenggong@zju.edu.cn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>Email</a>
+        <a href="https://scholar.google.com/citations?user=5VuA6ZcAAAAJ&amp;hl=en"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 9 12 3l11 6-11 6zM6 12v5q6 6 12 0v-5M22 10v7"/></svg>Google Scholar</a>
+        <a href="https://github.com/Cg-Hu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22v-3c-4 1-4-2-6-2m12 5v-3.5c0-1.1-.3-1.8-1-2.4 3.6-.4 6.5-1.8 6.5-7.1a5 5 0 0 0-1.6-3.8c.3-1.1.3-2.2-.1-3.2-1.7 0-3.3.9-4 1.4-2-.6-4-.6-6 0C7.9 2.7 6.6 2 5 2c-.5 1-.5 2.1-.2 3.2A5 5 0 0 0 3.2 9c0 5.3 3 6.7 6.6 7.1-.7.6-.8 1.5-.8 2.4"/></svg>GitHub</a>
+      </div>
+    </aside>
+    <main tabindex="0" aria-labelledby="about-heading">
+    <nav id="top" aria-label="Sections">
       <div class="jump">
         <a href="#about" data-en="About">简介</a>
         <a href="#news" data-en="News">近况</a>
@@ -28,23 +41,6 @@
       </div>
       <button type="button" id="language" hidden lang="en">English</button>
     </nav>
-  </header>
-  <div class="page-layout">
-    <aside class="profile-rail" aria-labelledby="name">
-      <img class="portrait" src="./assets/chenggong-hu.webp" width="640" height="800" fetchpriority="high" alt="胡成功 Chenggong Hu">
-      <div class="identity">
-        <h1 id="name"><span>胡成功</span> <span lang="en">Chenggong Hu</span></h1>
-        <p class="affiliation"><a href="https://www.zju.edu.cn/" data-en="Zhejiang University">浙江大学</a> · <a href="https://www.vipazoo.cn/" data-en="VIPA Lab">VIPA 实验室</a><br><span data-en="M.Sc. student, Artificial Intelligence">人工智能硕士研究生</span></p>
-      </div>
-      <p class="rail-bio zh"><strong>研究方向：</strong>视频生成与数字人，尤其关注流式长视频、世界模型与面部具身交互。</p>
-      <p class="rail-bio en" lang="en"><strong>Research:</strong> Video generation and digital humans, with a focus on streaming video, world models and embodied facial interaction.</p>
-      <div class="contacts">
-        <a href="mailto:huchenggong@zju.edu.cn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>Email</a>
-        <a href="https://scholar.google.com/citations?user=5VuA6ZcAAAAJ&amp;hl=en"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 9 12 3l11 6-11 6zM6 12v5q6 6 12 0v-5M22 10v7"/></svg>Google Scholar</a>
-        <a href="https://github.com/Cg-Hu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22v-3c-4 1-4-2-6-2m12 5v-3.5c0-1.1-.3-1.8-1-2.4 3.6-.4 6.5-1.8 6.5-7.1a5 5 0 0 0-1.6-3.8c.3-1.1.3-2.2-.1-3.2-1.7 0-3.3.9-4 1.4-2-.6-4-.6-6 0C7.9 2.7 6.6 2 5 2c-.5 1-.5 2.1-.2 3.2A5 5 0 0 0 3.2 9c0 5.3 3 6.7 6.6 7.1-.7.6-.8 1.5-.8 2.4"/></svg>GitHub</a>
-      </div>
-    </aside>
-    <main>
     <section id="about" aria-labelledby="about-heading">
       <h2 id="about-heading" data-en="About me">关于我</h2>
       <div class="intro-text">
