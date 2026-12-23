@@ -59,13 +59,20 @@ h2::after { content: ''; height: 1px; flex: 1; background: var(--hairline); }
 .news { padding: 0; list-style: none; }
 .news li { display: grid; grid-template-columns: 98px 21px minmax(0,1fr); gap: 12px; line-height: 1.7; font-size: .94rem; }
 .news li + li { margin-top: 12px; }
+.news li > p { min-width: 0; text-wrap: balance; }
 .news a { font-weight: 600; }
 .icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; color: var(--link); }
 .news .icon { margin-top: .26em; }
 .news .talk { color: var(--rust); }
 .news .accept { color: #23705c; }
 .news a:has(img) { display: inline-flex; vertical-align: middle; margin: 0 .25em; }
-.news img { height: 1.35em; width: auto; max-width: 6.5em; object-fit: contain; }
+.news img { display: block; height: 1.95em; width: auto; max-width: 9.75em; object-fit: contain; }
+#experience .record { grid-template-columns: clamp(142px, 14vw, 158px) minmax(0,1fr); }
+#experience .record > img { height: 60px; }
+@media (max-width: 570px) {
+  #experience .record { grid-template-columns: 94px minmax(0,1fr); }
+  #experience .record > img { height: 44px; }
+}
 .directions { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 36px; }
 .directions h3 { display: flex; align-items: center; gap: 9px; font-size: 1rem; }
 .directions p { margin-top: 5px; font-size: .94rem; line-height: 1.8; text-wrap: pretty; }
