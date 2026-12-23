@@ -39,7 +39,15 @@ h1 { font: 700 clamp(2rem,3vw,2.55rem)/1.24 var(--serif); letter-spacing: .035em
 h1 span[lang] { display: inline-block; color: #364961; font: 400 .82em/1.2 Georgia,'Times New Roman',serif; letter-spacing: -.025em; margin-left: .25em; }
 .affiliation { font-size: .95rem; color: var(--ink); margin: 6px 0 17px; }
 .affiliation i { color: #97a4b1; margin: 0 .2em; font-style: normal; }
-.intro .zh, .intro .en { margin-top: 10px; text-wrap: pretty; }
+.intro-text > :is(.zh,.en) { margin-top: 10px; text-wrap: pretty; }
+.highlights { grid-column: 1/-1; display: grid; gap: 7px; margin-top: 15px; font-size: .93rem; line-height: 1.65; }
+.highlights > div { display: grid; grid-template-columns: 19px minmax(0,1fr); gap: 9px; }
+.highlights svg { width: 18px; height: 18px; margin-top: .22em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--link); }
+.highlights .medal, .award { color: #b4232c; }
+.highlights a:not([href="#quantization"]) { white-space: nowrap; }
+.authors sup, .author-note sup { color: var(--rust); font: 700 .9rem/0 Arial, sans-serif; margin-left: 1px; }
+.author-note { font-size: .84rem; color: var(--quiet); margin: -5px 0 10px; }
+.authors .equal { white-space: nowrap; }
 .contacts { margin-top: 16px; gap: 14px 25px; flex-wrap: wrap; }
 .contacts a { gap: 7px; font: 500 .92rem/1.5 Arial,sans-serif; }
 .contacts svg { flex-shrink: 0; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; }
@@ -80,7 +88,7 @@ footer { justify-content: space-between; border-top: 1px solid var(--hairline); 
   .portrait { grid-row: 1/3; grid-column: 1; }
   h1 { align-self: end; }
   .affiliation { align-self: start; margin-bottom: 0; }
-  .contacts, .intro .zh, .intro .en { grid-column: 1/-1; }
+  .contacts, .intro-text > :is(.zh,.en) { grid-column: 1/-1; }
   .intro .affiliation + p, .intro .en:nth-of-type(3) { margin-top: 20px; }
   main { padding-top: 28px; } section + section { margin-top: 32px; }
 }
