@@ -81,6 +81,12 @@ h2::after { content: ''; height: 1px; flex: 1; background: var(--hairline); }
 .record { display: grid; grid-template-columns: 126px minmax(0,1fr); column-gap: 25px; }
 .record > img { grid-row: 1 / 3; justify-self: center; align-self: start; width: 100%; height: 48px; object-fit: contain; }
 #education .record > img { width: 52px; height: 52px; }
+#honors h3 { margin: 16px 0 6px; font-size: 1rem; }
+.scholarships { padding-inline-start: 1.25em; font-size: .93rem; }
+.scholarships li + li { margin-top: 4px; }
+.competition-list { list-style: none; padding: 0; }
+.competition-list li { display: grid; grid-template-columns: 6ch minmax(0,1fr); gap: 0 1.25rem; align-items: baseline; padding-block: 5px; font-size: .93rem; }
+.competition-list time { color: var(--quiet); }
 .record p { grid-column: 2; }
 time { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .87rem; color: var(--quiet); }
 .news time { font: 600 .88rem/1.8 'SFMono-Regular',Consolas,monospace; color: var(--rust); }
