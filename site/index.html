@@ -81,16 +81,16 @@
           <p class="en" lang="en"><strong>EMNLP 2026</strong> accepted <a href="#huggingr4">HuggingR⁴</a> (co-first author) for the main conference (<strong class="award">Oral</strong>).</p>
         </li>
         <li><time datetime="2026-06">2026.06</time><svg class="icon" aria-hidden="true"><use href="./assets/research-icons.svg#briefcase"/></svg>
-          <p class="zh">加入<a href="#tencent"><img src="./assets/tencent.webp" alt="腾讯"></a>QQ GY-Lab，研究实时流式长视频生成。</p>
-          <p class="en" lang="en">Joined <a href="#tencent"><img src="./assets/tencent.webp" alt="Tencent"></a> QQ GY-Lab to work on streaming video generation.</p>
-        </li>
-        <li><time datetime="2026-05">2026.05</time><svg class="icon" aria-hidden="true"><use href="./assets/research-icons.svg#briefcase"/></svg>
-          <p class="zh">加入<a href="#kuaishou"><img src="./assets/kuaishou.webp" alt="快手"></a>基础大模型与应用部，开发电商短视频自动剪辑系统。</p>
-          <p class="en" lang="en">Joined <a href="#kuaishou"><img src="./assets/kuaishou.webp" alt="Kuaishou"></a> to build automated editing tools for product videos.</p>
+          <p class="zh">加入<a href="#tencent"><img src="./assets/tencent.webp" alt="腾讯"></a>QQ GY-Lab，研究实时流式长视频生成。推出实时可交互数字人 QIntercation-v1。</p>
+          <p class="en" lang="en">Joined <a href="#tencent"><img src="./assets/tencent.webp" alt="Tencent"></a> QQ GY-Lab to work on real-time streaming generation of long videos. Launched QIntercation-v1, a digital human that users can interact with in real time.</p>
         </li>
         <li><time datetime="2026-03">2026.03</time><svg class="icon" aria-hidden="true"><use href="./assets/research-icons.svg#paper"/></svg>
           <p class="zh">发布 <a href="https://arxiv.org/abs/2603.16747">SLDDM-TPG 预印本</a>：从服装照片中还原平面纹样。</p>
           <p class="en" lang="en">Released the <a href="https://arxiv.org/abs/2603.16747">SLDDM-TPG preprint</a> on recovering textile patterns from photos.</p>
+        </li>
+        <li><time datetime="2026-01">2026.01</time><svg class="icon" aria-hidden="true"><use href="./assets/research-icons.svg#briefcase"/></svg>
+          <p class="zh">加入<a href="#kuaishou"><img src="./assets/kuaishou.webp" alt="快手"></a>基础大模型与应用部，开发电商短视频自动剪辑系统。</p>
+          <p class="en" lang="en">Joined <a href="#kuaishou"><img src="./assets/kuaishou.webp" alt="Kuaishou"></a> to build automated editing tools for product videos.</p>
         </li>
         <li><time datetime="2026-01">2026.01</time><svg class="icon talk" aria-hidden="true"><use href="./assets/research-icons.svg#poster"/></svg>
           <p class="zh">在新加坡 <strong>AAAI 2026</strong> 会议上展示 <a href="#slddm">SLDDM-TPG</a> 海报。</p>
@@ -197,7 +197,7 @@
       </article>
       <article class="record" id="kuaishou">
         <img src="./assets/kuaishou.webp" alt="">
-        <div><h3 data-en="Kuaishou · Foundation Models and Applications">快手 · 基础大模型与应用部</h3><time data-en="May – Jun 2026">2026.05 — 2026.06</time></div>
+        <div><h3 data-en="Kuaishou · Foundation Models and Applications">快手 · 基础大模型与应用部</h3><time data-en="Jan – Jun 2026">2026.01 — 2026.06</time></div>
         <ul class="work-points">
           <li><strong data-en="Editing pipeline.">项目目标：</strong> <span data-en="The team already produced product showcases to bring viewers to live streams. I reused its footage filters and added Qwen3-14B scriptwriting, IndexTTS-2 narration, cover generation and final editing to produce a motivational voiceover format.">团队已有为直播间引流的商品展示短片，我负责新增励志旁白类带货视频。复用素材筛选环节后，串联 Qwen3-14B 写稿、IndexTTS-2 配音、封面生成和混剪，打通从原始素材到成片的流程。</span></li>
           <li><strong data-en="Shot selection and music.">去重与卡点：</strong> <span data-en="I removed duplicates by file path, source shot and visual similarity (aHash). The model chooses music by style and beat timestamps before writing; after narration, the pipeline checks the actual cut times against the music library. If another track fits better, both versions go to editing. Only cuts within 0.25 seconds of a beat are retimed.">按文件路径、同源分镜和画面相似度（aHash）做三层去重。写稿前，模型按风格和鼓点选曲；配音后，再用实际切换时间复核曲库。有更合适的曲子就各出一版，只对距鼓点不超过 0.25 秒的切换点做变速对齐。</span></li>
