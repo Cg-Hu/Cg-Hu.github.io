@@ -1,6 +1,32 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>6 个主流音视频生成模型推理性能 · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io/work/video-benchmark/"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>
-<body class="detail"><a class="skip" href="#article"><span data-en="Skip to article">跳到正文</span></a><main id="article" tabindex="-1"><nav><div class="jump"><a rel="home" href="/"><span data-en="Chenggong Hu · Home">胡成功 · 主页</span></a><a data-site-link href="/#publications"><span data-en="Papers">论文</span></a><a data-site-link href="/#experience"><span data-en="Experience">实习</span></a></div><button type="button" id="language" hidden lang="en">English</button></nav><header class="article-header"><p class="eyebrow"><span data-en="Research note">研究记录</span> <span aria-hidden="true"> / </span> Video generation benchmark</p><h1 data-en="Inference benchmarks for six audio–video generation models">6 个主流音视频生成模型推理性能</h1></header><section><h2><span data-en="Overview">研究概览</span></h2><p><span data-en="A single-H20 comparison of six audio–video generators, with inference times, memory usage and side-by-side samples for matched scenes.">在单卡 H20 上统一测试六种音视频生成模型，记录推理时间、显存占用，并用相同场景对比生成效果。</span></p></section><figure class="cover"><img src="/assets/images/content/benchmark/cover.jpg" alt="Video generation benchmark" decoding="async"></figure><section class="archive"><h2><span data-en="Original report · Chinese">项目原文</span></h2><details class="toc"><summary><span data-en="Contents (Chinese)">文章目录</span></summary><div lang="zh-CN"><a href="#section-1">1. 测试背景与条件</a><a href="#section-2">2. 模型概览</a><a href="#section-3">3. 推理性能对比</a><a href="#section-4">4. 架构对比</a><a href="#section-5">5. 效果对比（3 组典型场景）</a><a href="#section-6">6. 数据来源</a></div></details><div class="prose" lang="zh-CN"><blockquote>
+<body class="detail"><a class="skip" href="#article"><span data-en="Skip to article">跳到正文</span></a><div class="page-layout"><aside class="profile-rail" aria-labelledby="name">
+      <img class="portrait" src="/assets/chenggong-hu.webp" width="640" height="800" fetchpriority="high" alt="胡成功 Chenggong Hu">
+      <div class="identity">
+        <p id="name"><span>胡成功</span> <span lang="en">Chenggong Hu</span></p>
+        <p class="affiliation"><a href="https://www.zju.edu.cn/" data-en="Zhejiang University">浙江大学</a> <span class="divider" aria-hidden="true">·</span> <a href="https://www.vipazoo.cn/" data-en="VIPA Lab">VIPA 实验室</a><br><span data-en="M.Sc. student, Artificial Intelligence">人工智能硕士研究生</span></p>
+      </div>
+      <p class="rail-bio" data-en="Video generation &amp; digital humans">研究视频生成与数字人</p>
+      <div class="contacts">
+        <a href="mailto:huchenggong@zju.edu.cn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"></rect><path d="m3 6 9 7 9-7"></path></svg>Email</a>
+        <a href="https://scholar.google.com/citations?user=5VuA6ZcAAAAJ&amp;hl=en"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 9 12 3l11 6-11 6zM6 12v5q6 6 12 0v-5M22 10v7"></path></svg>Google Scholar</a>
+        <a href="https://github.com/Cg-Hu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22v-3c-4 1-4-2-6-2m12 5v-3.5c0-1.1-.3-1.8-1-2.4 3.6-.4 6.5-1.8 6.5-7.1a5 5 0 0 0-1.6-3.8c.3-1.1.3-2.2-.1-3.2-1.7 0-3.3.9-4 1.4-2-.6-4-.6-6 0C7.9 2.7 6.6 2 5 2c-.5 1-.5 2.1-.2 3.2A5 5 0 0 0 3.2 9c0 5.3 3 6.7 6.6 7.1-.7.6-.8 1.5-.8 2.4"></path></svg>GitHub</a>
+      </div>
+    </aside><header class="site-header">
+    <nav id="top" aria-label="Sections">
+      <div class="jump">
+        <a href="/" rel="home" data-en="Home">主页</a>
+        <a href="/#about" data-en="About" data-site-link="">简介</a>
+        <a href="/#news" data-en="News" data-site-link="">近况</a>
+        <a href="/#research" data-en="Research" data-site-link="">研究主线</a>
+        <a href="/#publications" data-en="Papers" data-site-link="">论文</a>
+        <a href="/#experience" data-en="Experience" data-site-link="">实习</a>
+        <a href="/#education" data-en="Education" data-site-link="">教育</a>
+        <a href="/#honors" data-en="Honors" data-site-link="">荣誉</a>
+      </div>
+      <button type="button" id="language" hidden="" lang="en">English</button>
+    </nav>
+    </header><main tabindex="0" aria-labelledby="article-title"><header id="article" class="article-header" tabindex="-1"><p class="eyebrow"><span data-en="Research note">研究记录</span> <span aria-hidden="true"> / </span> Video generation benchmark</p><h1 id="article-title" data-en="Inference benchmarks for six audio–video generation models">6 个主流音视频生成模型推理性能</h1></header><section><h2><span data-en="Overview">研究概览</span></h2><p><span data-en="A single-H20 comparison of six audio–video generators, with inference times, memory usage and side-by-side samples for matched scenes.">在单卡 H20 上统一测试六种音视频生成模型，记录推理时间、显存占用，并用相同场景对比生成效果。</span></p></section><figure class="cover"><img src="/assets/images/content/benchmark/cover.jpg" alt="Video generation benchmark" decoding="async"></figure><section class="archive"><h2><span data-en="Original report · Chinese">项目原文</span></h2><details class="toc"><summary><span data-en="Contents (Chinese)">文章目录</span></summary><div lang="zh-CN"><a href="#section-1">1. 测试背景与条件</a><a href="#section-2">2. 模型概览</a><a href="#section-3">3. 推理性能对比</a><a href="#section-4">4. 架构对比</a><a href="#section-5">5. 效果对比（3 组典型场景）</a><a href="#section-6">6. 数据来源</a></div></details><div class="prose" lang="zh-CN"><blockquote>
 <p>这是一份关于当前主流音视频生成模型的推理性能实测记录。统一在 H20 (96GB) 单卡（MAGI-2 除外）上，以 640×640、5 秒视频为基准，对 MOVA、LTX-2.3、Bernini-S2V、MiniMax-H3、MAGI-2 Preview、LTX-2.5 六个模型进行推理耗时、显存与效果对比，并额外加入 MiniMax-H3 Turbo 作为 H3 的加速变体一并测试。</p>
 </blockquote>
 <h2 id="section-1">1. 测试背景与条件</h2>
@@ -380,4 +406,4 @@
 </ul>
 <blockquote>
 <p>推理数据基于 H20 (96GB) GPU 实测，报告生成时间 2026-08。</p>
-</blockquote></div></section><footer><a data-site-link href="/#research"><span data-en="← Back to homepage entry">← 返回主页对应条目</span></a><a href="#article"><span data-en="Back to top">回到页首</span></a></footer></main></body></html>
+</blockquote></div></section><footer><a data-site-link href="/#research"><span data-en="← Back to homepage entry">← 返回主页对应条目</span></a><a href="#article"><span data-en="Back to top">回到页首</span></a></footer></main></div></body></html>

@@ -1,11 +1,7 @@
-html:has(.detail), body.detail { height: auto; overflow: visible; }
-body.detail { border-top: 3px solid var(--ink); }
-.detail main { max-width: 990px; margin-inline: auto; padding: clamp(18px,4vw,44px) clamp(18px,5vw,64px); overflow: visible; scrollbar-gutter: auto; min-height: 100vh; border-inline: 1px solid var(--hairline); }
-.detail nav { margin-bottom: clamp(30px,6vw,58px); }
 .detail .article-header { border-bottom: 1px solid var(--hairline); padding-bottom: 24px; margin-bottom: 26px; }
 .detail .eyebrow { color: var(--rust); font-size: .82rem; font-weight: 650; letter-spacing: .035em; }
 .detail .eyebrow span[aria-hidden] { padding-inline: .4em; color: var(--quiet); }
-.detail h1 { margin: 10px 0 14px; max-width: 32em; font-size: clamp(1.6rem,4vw,2.45rem); text-wrap: pretty; }
+.detail .article-header h1 { margin: 10px 0 14px; max-width: 32em; font: 700 clamp(1.6rem,4vw,2.45rem)/1.28 var(--serif); text-wrap: pretty; }
 .detail h2 { margin: 22px 0 12px; }
 .detail h3, .detail h4 { margin: 24px 0 8px; font-family: var(--serif); color: var(--ink); }
 .detail .venue, .detail .authors { margin-block: 6px; }

@@ -18,6 +18,20 @@ for (const name of ['remark-parse', 'remark-gfm', 'remark-math', 'remark-rehype'
   processor.use((await load(name)).default, options);
 }
 const home = html(readFileSync(join(site, 'index.html'), 'utf8'));
+const rail = home('.profile-rail').clone();
+const name = rail.find('#name');
+name.replaceWith(home('<p id="name"></p>').append(name.contents()));
+const nav = home('.site-header').clone();
+nav.find('a[aria-current]').removeAttr('aria-current');
+nav.find('a[href^="#"]').each((_, el) => {
+  const a = home(el);
+  a.attr({'href': '/' + a.attr('href'), 'data-site-link': ''});
+});
+rail.find('img[src]').each((_, el) => {
+  const img = home(el);
+  img.attr('src', new URL(img.attr('src'), 'https://cg-hu.github.io/').pathname);
+});
+const chrome = rail.prop('outerHTML') + nav.prop('outerHTML');
 const entries = [
   ['gemtalk','GemtTalk','GemTalk','paper'], ['slddm','SLDDM-TPG','SLDDM-TPG','paper'],
   ['huggingr4','HuggingR4','HuggingR⁴','paper'], ['quantization','Quantization','Diffusion Model Quantization','paper'],
@@ -89,6 +103,6 @@ for (const [slug, source, short, type, enTitle] of entries) {
   const stage = slug==='tencent' ? `<p class="stage-note">${trans('下文记录早期 8 步模型与当时的演示；上方简历摘要为后续 4 步版本的测试结果。','The original report below describes the earlier eight-step model and its demos. The résumé summary above gives the later four-step results.')}</p>` : '';
   const original = source ? `<section class="archive"><h2>${trans('项目原文','Original report · Chinese')}</h2>${stage}${toc.length ? `<details class="toc"><summary>${trans('文章目录','Contents (Chinese)')}</summary><div lang="zh-CN">${toc.join('')}</div></details>`:''}<div class="prose" lang="zh-CN">${body.html()}</div></section>` : `<section><h2>${trans('岗位与项目范围','Role and scope')}</h2><p>${trans('在广州、海南参与数字变电事业部的视觉算法工作，负责变电场景下作业人员安全行为识别，并参与变电站内 17 种带电部件的识别。','I worked on vision algorithms for digital substations in Guangzhou and Hainan, recognizing worker safety behaviors and identifying 17 types of energized equipment.')}</p></section>`;
   const title = escape(meta.title);
-  const out=`<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io${path}"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>\n<body class="detail"><a class="skip" href="#article">${trans('跳到正文','Skip to article')}</a><main id="article" tabindex="-1"><nav><div class="jump"><a rel="home" href="/">${trans('胡成功 · 主页','Chenggong Hu · Home')}</a>${link('/#publications','论文','Papers')}${link('/#experience','实习','Experience')}</div><button type="button" id="language" hidden lang="en">English</button></nav><header class="article-header"><p class="eyebrow">${trans(...category)} <span aria-hidden="true"> / </span> ${escape(short)}</p><h1${enTitle?' data-en="'+escape(enTitle)+'"':''}>${title}</h1>${status}${byline}${links?'<div class="paper-links">'+links+'</div>':''}</header><section><h2>${trans(type==='job'?'我的工作':'研究概览',type==='job'?'My work':'Overview')}</h2>${info}${summary}</section><figure class="cover${slug==='csg'?' logo-cover':''}"><img src="${escape(meta.cover)}" alt="${escape(short)}" decoding="async"></figure>${original}<footer>${link(back,'← 返回主页对应条目','← Back to homepage entry')}<a href="#article">${trans('回到页首','Back to top')}</a></footer></main></body></html>\n`;
+  const out=`<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io${path}"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>\n<body class="detail"><a class="skip" href="#article">${trans('跳到正文','Skip to article')}</a><div class="page-layout">${chrome}<main tabindex="0" aria-labelledby="article-title"><header id="article" class="article-header" tabindex="-1"><p class="eyebrow">${trans(...category)} <span aria-hidden="true"> / </span> ${escape(short)}</p><h1 id="article-title"${enTitle?' data-en="'+escape(enTitle)+'"':''}>${title}</h1>${status}${byline}${links?'<div class="paper-links">'+links+'</div>':''}</header><section><h2>${trans(type==='job'?'我的工作':'研究概览',type==='job'?'My work':'Overview')}</h2>${info}${summary}</section><figure class="cover${slug==='csg'?' logo-cover':''}"><img src="${escape(meta.cover)}" alt="${escape(short)}" decoding="async"></figure>${original}<footer>${link(back,'← 返回主页对应条目','← Back to homepage entry')}<a href="#article">${trans('回到页首','Back to top')}</a></footer></main></div></body></html>\n`;
   const dest=join(site,path,'index.html'); mkdirSync(dirname(dest),{recursive:true}); writeFileSync(dest,out); console.log(`${slug}: ${body('img').length} images, ${body('video').length} videos`);
 }
