@@ -1,3 +1,4 @@
+.detail { --first-line-inset: .31rem; }
 .detail .article-header { border-bottom: 1px solid var(--hairline); padding-bottom: 24px; margin-bottom: 26px; }
 .detail .eyebrow { color: var(--rust); font-size: .82rem; font-weight: 650; letter-spacing: .035em; }
 .detail .eyebrow span[aria-hidden] { padding-inline: .4em; color: var(--quiet); }
