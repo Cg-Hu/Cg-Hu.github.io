@@ -47,8 +47,10 @@ h1 span[lang] { display: block; color: var(--quiet); font: 400 1.1rem/1.5 Georgi
 .highlights svg { width: 18px; height: 18px; margin-top: .22em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--link); }
 .highlights .medal, .award { color: #b4232c; }
 .intro-text > .zh strong, strong.award { white-space: nowrap; }
-.highlights .zh { text-wrap: balance; }
-.highlights a:not([href="#quantization"]) { white-space: nowrap; }
+.highlights .zh:has(strong.award) { text-wrap: balance; }
+.highlights a[href^="mailto:"] { white-space: nowrap; }
+.highlights > .award { color: #dc0000; font-weight: 700; }
+.highlights > .award svg { color: inherit; }
 .authors sup, .author-note sup { color: var(--rust); font: 700 .9rem/0 Arial, sans-serif; margin-left: 1px; }
 .author-note { font-size: .84rem; color: var(--quiet); margin: -5px 0 10px; }
 .authors .equal { white-space: nowrap; }
@@ -132,7 +134,7 @@ footer { justify-content: space-between; border-top: 1px solid var(--hairline); 
 @media (max-width: 570px) {
   :root { font-size: 15px; }
   .jump { gap: 4px 10px; }
-  .highlights a:not([href="#quantization"]), .intro-text > .zh strong { white-space: normal; }
+  .highlights a[href^="mailto:"], .intro-text > .zh strong { white-space: normal; }
   .news a:has(img) { max-width: 95%; }
   main { overflow-wrap: anywhere; }
   .news li { grid-template-columns: 18px minmax(0,1fr); gap: 3px 8px; }
