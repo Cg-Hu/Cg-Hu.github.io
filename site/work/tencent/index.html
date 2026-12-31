@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tencent GY-Lab（QQ影像中心）实习｜流式实时可交互长视频生成：双向教师 → 因果流式 → 实时数字人 · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io/work/tencent/"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>
+<body class="detail"><a class="skip" href="#article"><span data-en="Skip to article">跳到正文</span></a><main id="article" tabindex="-1"><nav><div class="jump"><a rel="home" href="/"><span data-en="Chenggong Hu · Home">胡成功 · 主页</span></a><a data-site-link href="/#publications"><span data-en="Papers">论文</span></a><a data-site-link href="/#experience"><span data-en="Experience">实习</span></a></div><button type="button" id="language" hidden lang="en">English</button></nav><header class="article-header"><p class="eyebrow"><span data-en="Internship">实习</span> <span aria-hidden="true"> / </span> Tencent QQ GY-Lab</p><h1 data-en="Real-time interactive video generation at Tencent QQ GY-Lab">Tencent GY-Lab（QQ影像中心）实习｜流式实时可交互长视频生成：双向教师 → 因果流式 → 实时数字人</h1><time data-en="Jun 2026 – Present">2026.06 至今</time></header><section><h2><span data-en="My work">我的工作</span></h2><p><span data-en="Project release: QIntercation-v1, a digital human that users can interact with in real time.">项目成果：推出实时可交互数字人 QIntercation-v1。</span></p><ul class="work-points">
+          <li><strong data-en="From clips to a live stream.">项目动机：</strong> <span data-en="The original bidirectional generator produced roughly ten-second clips in one pass. For a live avatar, the next chunk must depend on the video already played and the latest instruction, without knowing future frames.">原有双向模型一次生成约十秒的片段。实时数字人不能等整段视频生成再播放：它必须根据已经播出的画面和用户刚给的指令，继续生成下一段。</span></li>
+          <li><strong data-en="Training and distillation.">流式训练与蒸馏：</strong> <span data-en="Starting from LTX-2.3, I trained with block-causal teacher forcing, added diffusion forcing, then moved to Self Replay Forcing so the student learned from its own generated history. DMD and a perceptual loss reduced sampling from 30 steps to 4.">基于 LTX-2.3，先用 Teacher Forcing 训练块因果模型，再混合 Diffusion Forcing，最后用 Self Replay Forcing 重放模型自己生成的历史。结合 DMD 与感知损失，将推理从 30 步蒸馏至 4 步。</span></li>
+          <li><strong data-en="Long-run stability.">长时间生成：</strong> <span data-en="I introduced blank chunks to reduce reliance on a few past frames and separated identity memory from recent motion in the KV cache. In a continuous 20-minute run, the avatar retained its identity without falling into repetitive motion.">引入空白视频块，减少对少数历史帧的过度依赖；将 KV 缓存中的身份记忆与运动历史分开管理。在连续 20 分钟的生成样例中，人物身份保持一致，动作仍然连贯。</span></li>
+          <li><strong data-en="Interactive demo.">交互与实测：</strong> <span data-en="By including mid-sequence prompt changes during training, the demo can switch actions, objects or scenes while playing. On one H20 GPU, a 5-second clip at 768 × 512 took 3.27 seconds to generate.">在训练序列中加入中途更换提示词的样本，让用户可以边看边切换动作、物体或场景。实时数字人演示中，单张 H20 生成 5 秒、768 × 512 的视频耗时 3.27 秒。</span></li>
+        </ul></section><figure class="cover"><img src="/assets/images/content/tx/work-overview-0911.png" alt="Tencent QQ GY-Lab" decoding="async"></figure><section class="archive"><h2><span data-en="Original report · Chinese">项目原文</span></h2><p class="stage-note"><span data-en="The original report below describes the earlier eight-step model and its demos. The résumé summary above gives the later four-step results.">下文记录早期 8 步模型与当时的演示；上方简历摘要为后续 4 步版本的测试结果。</span></p><details class="toc"><summary><span data-en="Contents (Chinese)">文章目录</span></summary><div lang="zh-CN"><a href="#section-1">1. 背景与目标</a><a href="#section-2">2. 基础质量保障：TF+DF</a><a href="#section-3">3. 长视频稳定性</a><a href="#section-4">4. Prompt 遵循：Recache</a><a href="#section-5">5. 工程化落地</a><a href="#section-6">6. 效果汇总</a><a href="#section-7">7. 流式视频生成效果展示</a><a href="#section-8">8. 总结</a></div></details><div class="prose" lang="zh-CN"><blockquote>
+<p>在腾讯 PCG–QQ 影像中心（Tencent QQ GYLab）实习期间，我把线上「一次只能生成 10 秒、人相关剧情片段」的双向模型，升级成了一套<strong>因果流式、实时可交互</strong>的长视频系统：先用 I/R2AV + Teacher/Diffusion Forcing 训出 30 步因果学生，再用 Self-Forcing + DMD 蒸馏到 8 步，靠 blank chunk + KV-Cache 双阶段纠偏稳住 8–10 分钟长视频，最后在单卡 H20 上做到 5 秒视频 4 秒出片（约 20 倍加速）、28 fps 的可交互数字人。</p>
+</blockquote>
+<h2 id="section-1">1. 背景与目标</h2>
+<p>线上这套视频生成模型是<strong>双向</strong>的：它得一次看完全部上下文再出片，一次只能产出 <strong>10 秒级、和人相关的剧情片段</strong>。10 秒讲不完一个故事，用户也无法在生成过程中插话——这两点决定了它既撑不起长时叙事，也做不了实时交互。</p>
+<p>所以这段实习的核心命题，是把生成范式从双向重构为<strong>因果流式</strong>：模型逐 chunk 往外吐内容，边生成、边播放、边响应新输入。但因果化不是免费的午餐，长视频生成绕不开三道坎——<strong>人物 ID 一致性</strong>（分钟级滚动下脸不能变）、<strong>误差累积</strong>（因果链上每个 chunk 的残差会被继承放大）、<strong>场景切换</strong>（新 prompt 要能及时改变画面）。后面的全部工作，都是围绕这三道坎展开的。</p>
+<h2 id="section-2">2. 基础质量保障：TF+DF</h2>
+<p>因果化的第一步，是把教师模型在目标域里磨快。我们在大量多分镜 <strong>Human-about 数据</strong>上为 <strong>LTX-2.3 (22B)</strong> 训练了 <strong>I/R2AV</strong>，强化它在视频、人声、背景音频三个维度上的生成质量——教师只有在目标域足够强，后续蒸馏出来的学生才有意义。</p>
+<p>第二步是把双向教师改造成能因果运行的学生，用的是 <strong>Teacher Forcing + Diffusion Forcing 混合训练</strong>。两种策略各管一头：Teacher Forcing 让历史 chunk 全部使用干净真实值，训练简单稳定；Diffusion Forcing 让每个 chunk 处在独立的随机噪声等级上，模型由此见过各种「带噪历史」的组合——推理时历史不必完全去噪就能给下一个 chunk 用，这正是后面多卡流水线并行的基础。</p>
+<p>混合训练结束后，我们拿到了一个 <strong>30 步因果学生模型</strong>。它已经能流式生成，是长视频全部后续工作的基线。</p>
+<p><img src="/assets/images/content/tx/diffusion-forcing.png" alt="Teacher Forcing 与 Diffusion Forcing 的训练、推理与多卡流水线对比" loading="lazy" decoding="async"></p>
+<h2 id="section-3">3. 长视频稳定性</h2>
+<h3>3.1 Self-Forcing + DMD：30 步蒸馏到 8 步</h3>
+<p>30 步学生有两个问题。一是<strong>训推不一致</strong>：训练时历史是干净数据或随机噪声，推理时历史却是模型自己刚生成的、已经带残差的结果，这个分布差异（Exposure Bias）会让误差逐帧放大。二是 30 步去噪对实时交互来说还是太慢。</p>
+<p>解法是 <strong>Self-Forcing + DMD 联合训练</strong>：Self-Forcing 让学生在自己的历史输出上继续 rollout，从源头消除 Exposure Bias；DMD 用 Fake Score（学生当前 score）与 Real Score（冻结教师 score）之差做分布匹配，让少步生成既贴近真实分布、又不被「平均掉」。两者联合，推理步数从 <strong>30 步压到 8 步</strong>。</p>
+<h3>3.2 误差累积的根因</h3>
+<p>8 步学生能流式，但到 5–10 分钟就开始漂移、突然崩坏。四个原因：</p>
+<p><strong>1) 传递。</strong> 帧 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> 的输出经 KV cache 成为后续帧的 attention 输入。高注意力权重把该帧误差 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϵ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\epsilon_i</annotation></semantics></math></span> 近乎无衰减地引入当前帧——这是无损搬运，本身不改变误差量级。</p>
+<p><strong>2) 累加（可靠机制）。</strong> 每帧生成自身还产生新误差 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϵ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\epsilon_i</annotation></semantics></math></span>，旧误差又不被清除，于是误差随帧数线性增长。这是误差累积中无争议的部分，只需「误差不消失 + 每帧新增」即可成立，无需任何放大假设。</p>
+<p><strong>3) attention 的注意和非线性激活（条件性）。</strong> 这个可能会使当前的误差被放大——人的眼睛对误差是很敏感的，相较于现在真实的东西。</p>
+<p><strong>4) 过度关注。</strong> 当前 chunk 对前面某一个 chunk 或者某一帧、几帧过度关注导致的误差累积。误差累积强度正比于 attention 集中度：权重塌缩到单帧时，旧误差得不到多帧平均稀释（<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mi>N</mi></mrow><annotation encoding="application/x-tex">1/N</annotation></semantics></math></span> 通道被堵），累加更快，也更早触达 OOD 阈值；权重分散则单帧误差被稀释、无法主导输出。</p>
+<p>每条一句话：<strong>传递</strong>让旧误差经 KV cache 无损进入后续帧；<strong>累加</strong>让误差不消失、每帧新增、线性增长；<strong>注意力与非线性激活</strong>条件性放大误差，而人眼对误差格外敏感；<strong>过度关注</strong>让集中度越高、稀释越少，累加越快、越早 OOD。</p>
+<h3>3.3 误差累积解决方案</h3>
+<p>对策从训练和推理两侧同时下手，正好分别对应上面第 4 点和第 1、2 点。</p>
+<p><strong>训练侧：blank chunk 平滑注意力分布。</strong> 既然注意力分布尖锐本身就是误差来源，那就让注意力摊开——训练时随机把部分历史 chunk 置为空白（<strong>blank chunk</strong>），模型被迫把注意力分散到更多帧上，「选错关注对象 → 误差放大」的脆弱性从源头被削弱。</p>
+<p><strong>推理侧：KV-Cache 双阶段纠偏。</strong> 第一阶段做身份锚定与注意力筛选：以首个 block 的人物特征作为 <strong>Identity Anchor</strong>，整段生成期间锁定不动，充当永不漂移的干净基准；同时用注意力分数筛出「对当前帧贡献大、且时间分布广」的历史帧，抑制冗余误差传播。第二阶段做在线纠偏：用锚定统计量持续校准漂移的历史特征，把它们拉回身份锚附近的可信分布。</p>
+<p>两侧合力，最终模型可以稳定生成长达 <strong>8–10 分钟</strong>的因果流式视频，全程保持人物 ID 一致，并支持自然场景切换。</p>
+<p><img src="/assets/images/content/tx/tethercache-method.png" alt="KV-Cache 双阶段纠偏：身份锚定、注意力筛选与在线纠偏" loading="lazy" decoding="async"></p>
+<h2 id="section-4">4. Prompt 遵循：Recache</h2>
+<p>长视频还有一个坑：用户换了 prompt，画面却经常不响应。排查下来根因很明确——<strong>KV-Cache 被旧 prompt 污染</strong>，旧 prompt 的条件特征残留在缓存里，新 prompt 的信号一来就被稀释掉了。</p>
+<p>解法借鉴 LongLive 的 <strong>recache 策略</strong>：检测到场景切换时，清掉受污染的 KV-Cache，基于新 prompt 重新生成。这样人物的肢体动作、画面里的物品、乃至整个场景，都能跟着新 prompt 干净利落地切换。</p>
+<h2 id="section-5">5. 工程化落地</h2>
+<p>训练解决了「能不能流式」和「能不能长」，工程要解决的是「够不够快」。</p>
+<p><strong>多卡流水线：物理意义上的「单步」生成。</strong> Teacher Forcing 模型推理只能严格串行，每 8 步才吐一个 chunk；Diffusion Forcing 模型因为训练时见过 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>0</mn><mo>∼</mo><mi>K</mi></mrow><annotation encoding="application/x-tex">k = 0 \sim K</annotation></semantics></math></span> 的各种噪声组合，历史不等干净就能给下一个 chunk 用。让每张 GPU 固定负责一个噪声等级，chunk 像工件一样流过多卡：流水线灌满后进入稳态，每张卡每步只做一步去噪，<strong>每步就产出一个 chunk</strong>。再叠加 Self-Forcing 训练中形成的 exit step 能力（每个 block 以一个 exit step 收尾、产生训练信号），这套流水线达到了物理意义上的「单步」生成——用户不用再等一个 chunk 走完完整的串行去噪链路。</p>
+<p><strong>关键性能。</strong> 121 帧、5 秒、768×512 分辨率的视频，单卡 H20 上 <strong>4 秒</strong>出片；同样的活儿，8 步双向教师要 <strong>76 秒</strong>——接近 <strong>20 倍</strong>的加速。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>配置</th><th>时间</th></tr></thead><tbody><tr><td>8 步双向教师</td><td>约 76 秒</td></tr><tr><td><strong>因果学生 + 并行推理（单卡 H20）</strong></td><td><strong>约 4 秒</strong></td></tr></tbody></table></div>
+<p><strong>实时交互闭环。</strong> 最后把所有能力串成一个可交互数字人 demo：<strong>MLLM</strong> 配一个简单的记忆系统，理解用户输入的图像和 prompt 并生成回答；回答交给流式视频模型<strong>逐 chunk 生成</strong>画面；<strong>ffmpeg</strong> 同步推流播放。整条链路跑起来，生成帧率高达 <strong>28 fps</strong>——用户不用等整段视频结束，生成过程中随时可以插话，模型据此更新后续画面。</p>
+<p><img src="/assets/images/content/tx/diffusion-forcing-explain.png" alt="Diffusion Forcing 机制解释：噪声等级与 chunk 在多卡流水线上的流动" loading="lazy" decoding="async"></p>
+<h2 id="section-6">6. 效果汇总</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>项目</th><th>结果</th></tr></thead><tbody><tr><td>视频配置</td><td>121 帧、5 秒、768×512</td></tr><tr><td>因果学生 + 并行推理</td><td>单卡 H20 约 4 秒</td></tr><tr><td>8 步双向教师</td><td>约 76 秒</td></tr><tr><td>相对加速</td><td>近 20 倍</td></tr><tr><td>长视频稳定时长</td><td>8–10 分钟</td></tr><tr><td>实时生成帧率</td><td>高达 28 fps</td></tr><tr><td>交互方式</td><td>MLLM + 记忆系统 + 逐 chunk 生成 + ffmpeg 推流</td></tr></tbody></table></div>
+<h2 id="section-7">7. 流式视频生成效果展示</h2>
+<h3>7.1 因果化基础生成样例</h3>
+<p>Teacher/Diffusion Forcing 训练后的 30 步因果生成，以及 Self-Forcing + DMD 蒸馏后的 8 步生成。每个视频左右两栏分别是 student 与 teacher 的对比：</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/causal-sample-7.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/causal-sample-7.jpg" aria-label="Tencent QQ GY-Lab · 4"></video>
+</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/causal-sample-6.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/causal-sample-6.jpg" aria-label="Tencent QQ GY-Lab · 5"></video>
+</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/causal-sample-8.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/causal-sample-8.jpg" aria-label="Tencent QQ GY-Lab · 6"></video>
+</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/causal-sample-4.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/causal-sample-4.jpg" aria-label="Tencent QQ GY-Lab · 7"></video>
+</p>
+<h3>7.2 长视频稳定性</h3>
+<p>KV-Cache 双阶段纠偏下的稳定长视频（1 分钟级切片）。Identity Anchor 锚定下，人物 ID、面部特征和服装在整段时间内保持一致：</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/longvideo-stable-1.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/longvideo-stable-1.jpg" aria-label="Tencent QQ GY-Lab · 8"></video>
+</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/longvideo-stable-3.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/longvideo-stable-3.jpg" aria-label="Tencent QQ GY-Lab · 9"></video>
+</p>
+<p>对照：没有纠偏机制时，长视频后期人物 ID 漂移、突然崩坏的失败样例：</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/longvideo-error.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/longvideo-error.jpg" aria-label="Tencent QQ GY-Lab · 10"></video>
+</p>
+<h3>7.3 参考图驱动的人相关片段（I/R2AV）</h3>
+<p>参考图条件下的动作与镜头切换：</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/r2av-scene-transition.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/r2av-scene-transition.jpg" aria-label="Tencent QQ GY-Lab · 11"></video>
+</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/r2av-reference.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/r2av-reference.jpg" aria-label="Tencent QQ GY-Lab · 12"></video>
+</p>
+<h3>7.4 实时交互 demo 与推理速度</h3>
+<p>串联 MLLM、记忆系统、流式生成和 ffmpeg 推流后的完整 demo，以及推理时间与 FPS 测试：</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/yanshi_1.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/yanshi_1.jpg" aria-label="Tencent QQ GY-Lab · 13"></video>
+</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/yanshi_2.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/yanshi_2.jpg" aria-label="Tencent QQ GY-Lab · 14"></video>
+</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/yanshi_3.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/yanshi_3.jpg" aria-label="Tencent QQ GY-Lab · 15"></video>
+</p>
+<p align="center">
+  <video class="vh-article-video" src="/assets/videos/tx/inference-fps-test.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/tencent/inference-fps-test.jpg" aria-label="Tencent QQ GY-Lab · 16"></video>
+</p>
+<h2 id="section-8">8. 总结</h2>
+<p>回头看，整条链路环环相扣：<strong>I/R2AV</strong> 把教师磨快，<strong>Teacher/Diffusion Forcing</strong> 把双向教师改造成 30 步因果学生，<strong>Self-Forcing + DMD</strong> 蒸馏到 8 步并消除 Exposure Bias，<strong>blank chunk 与 KV-Cache 双阶段纠偏</strong>一起把误差累积按住，换来 8–10 分钟的稳定长视频；<strong>Recache</strong> 让 prompt 切换干净利落；最后<strong>多卡流水线与推流工程</strong>把这一切变成 4 秒出片、28 fps、随时可插话的实时数字人。</p>
+<p>「边输入、边生成、边交互」的流式长视频生成，至此才算真正跑通。</p></div></section><footer><a data-site-link href="/#tencent"><span data-en="← Back to homepage entry">← 返回主页对应条目</span></a><a href="#article"><span data-en="Back to top">回到页首</span></a></footer></main></body></html>

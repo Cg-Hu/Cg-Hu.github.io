@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SLDDM-TPG: Semi-supervised Latent Disentangled Diffusion Model for Textile Pattern Generation · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io/work/slddm/"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>
+<body class="detail"><a class="skip" href="#article"><span data-en="Skip to article">跳到正文</span></a><main id="article" tabindex="-1"><nav><div class="jump"><a rel="home" href="/"><span data-en="Chenggong Hu · Home">胡成功 · 主页</span></a><a data-site-link href="/#publications"><span data-en="Papers">论文</span></a><a data-site-link href="/#experience"><span data-en="Experience">实习</span></a></div><button type="button" id="language" hidden lang="en">English</button></nav><header class="article-header"><p class="eyebrow"><span data-en="Paper">论文</span> <span aria-hidden="true"> / </span> SLDDM-TPG</p><h1>SLDDM-TPG: Semi-supervised Latent Disentangled Diffusion Model for Textile Pattern Generation</h1><p class="venue">AAAI 2026 <span data-en="First author">第一作者</span></p><p class="authors"><b>Chenggong Hu</b>, Yi Wang, Mengqi Xue, Haofei Zhang, Jie Song, Li Sun</p><div class="paper-links"><a href="https://arxiv.org/abs/2603.16747">arXiv</a><a href="https://arxiv.org/pdf/2603.16747">PDF</a><a href="https://github.com/Cg-Hu/SLDDM-TPG">Code</a></div></header><section><h2><span data-en="Overview">研究概览</span></h2><ul class="work-points">
+            <li><strong data-en="Motivation.">动机：</strong> <span data-en="In a garment photograph, folds bend the printed motif and shadows can look like part of the design. Supervised reconstruction also requires the original flat design, which is unavailable for many photos.">从实拍衣物还原平面设计稿时，褶皱会扭曲花纹，阴影也容易被当成印花。只用配对数据训练，还会舍弃大量找不到原始设计稿的服装照片。</span></li>
+            <li><strong data-en="Method and data.">方法与数据：</strong> <span data-en="A latent disentanglement network separates the motif from deformation and lighting. A cross-domain consistency constraint lets unpaired photos contribute to training. We built CTP-HD with over 9,000 garment–design pairs and over 10,000 additional unpaired photos.">在潜空间中将纹样内容与形变、光照分离，再用跨域一致性约束让未配对照片参与训练。为此构建了 CTP-HD：包含 9,000 余对服装照片与设计稿，以及 1 万余张未配对照片。</span></li>
+            <li><strong data-en="Results.">结果：</strong> <span data-en="On CTP-HD, structural similarity (SSIM) improved by 0.12 against comparison methods. The trained model also transferred to VITON-HD without additional training.">在 CTP-HD 上，重建纹样的结构相似性（SSIM）较对比方法提高 0.12；同一模型无需额外训练，即可迁移到 VITON-HD。</span></li>
+          </ul></section><figure class="cover"><img src="/assets/images/content/slddm.jpg" alt="SLDDM-TPG" decoding="async"></figure><section class="archive"><h2><span data-en="Original report · Chinese">项目原文</span></h2><details class="toc"><summary><span data-en="Contents (Chinese)">文章目录</span></summary><div lang="zh-CN"><a href="#section-1">1. 概述</a><a href="#section-2">2. 动机与解决的问题</a><a href="#section-3">3. 核心方法</a><a href="#section-4">4. 创新性贡献</a><a href="#section-5">5. 总结</a></div></details><div class="prose" lang="zh-CN"><blockquote>
+<p>给定一个自然衣服图像，SLDDM-TPG 可以精准解耦复杂图案与衣物非刚性形变，生成一张平整、清晰、无缺陷的高保真工业级纺织品设计图，可直接用于时装设计图生产 （详情可点击上面的Arxiv标志查看论文，点击上面的Github标志访问项目代码）。</p>
+</blockquote>
+<p align="center">
+  <img src="/assets/images/content/slddm/architecture.png" alt="SLDDM-TPG 整个工作的架构" width="85%" loading="lazy" decoding="async">
+  <br>
+  <span>图 0: SLDDM-TPG 整个工作的架构</span>
+</p>
+<h2 id="section-1">1. 概述</h2>
+<p>本文提出了首个用于纺织图案生成（TPG, Textile Pattern Generation）的半监督潜在解耦扩散模型 <strong>SLDDM-TPG</strong>。其核心目标是从真实的衣物穿搭图像中提取复杂的图案内容与设计，克服衣物形变、遮挡和模糊等问题，重建成高保真、结构规整且无纹理缺陷的平面纺织品设计图。该研究极大降低了时尚工程的设计成本并保持了极高的创作保真度。</p>
+<p align="center">
+  <img src="/assets/images/content/slddm/fig1.jpg" alt="SLDDM-TPG Model Architecture" width="75%" loading="lazy" decoding="async">
+  <br>
+  <span>图 1: SLDDM-TPG生成效果</span>
+</p>
+<h2 id="section-2">2. 动机与解决的问题</h2>
+<ul>
+<li>现有的图像到图像（I2I）扩散模型在直接应用于 TPG 任务时，存在极其严重的 <strong>特征混淆（Feature Confusion）</strong> 问题：
+<ul>
+<li><strong>纹理缺陷纠缠</strong>：真实的衣物图像不仅包含目标图案信息，还混杂了由于衣物折叠、环境光影导致的非刚性畸变和遮挡。模型直接摄取这些表征会导致输出结果不忠实且丢失细粒度特征。</li>
+<li><strong>语义描述瓶颈</strong>：纯文本引导在描述复杂、抽象的视觉纺织品设计时表现乏力。</li>
+<li><strong>数据稀缺导致过拟合</strong>：由于高质量的“衣物-图案”成对训练数据极度短缺，常规的监督学习模型极易陷入过拟合且泛化表现极差。</li>
+</ul>
+</li>
+</ul>
+<p align="center">
+  <img src="/assets/images/content/slddm/result1.jpg" alt="SLDDM-TPG Model Architecture" width="80%" loading="lazy" decoding="async">
+  <br>
+  <span>图 2: SLDDM-TPG与其他方法在CTP-HD数据集上的比较效果</span>
+</p>
+<h2 id="section-3">3. 核心方法</h2>
+<p>为解决上述挑战，SLDDM-TPG 被精心设计为两阶段框架，实现了“特征解耦”与“半监督对齐”的完美结合：</p>
+<p align="center">
+  <img src="/assets/images/content/slddm/main.jpg" alt="SLDDM-TPG Model Architecture" width="85%" loading="lazy" decoding="async">
+  <br>
+  <span>图 3: SLDDM-TPG的整体架构</span>
+</p>
+<h4>Stage 1: 潜在解耦网络 (LDN)</h4>
+<p>LDN 旨在通过多维独立特征空间，彻底解耦有用的图案信息和无关的纹理缺陷：</p>
+<ul>
+<li><strong>相似性对比模块 (SCM)</strong>：提取衣物与目标图案间的共享语义内容，作为生成过程的正向引导信号 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>S</mi><mi>c</mi></msubsup></mrow><annotation encoding="application/x-tex">f^c_S</annotation></semantics></math></span>。</li>
+<li><strong>反向注意力模块 (RAM)</strong>：专门捕捉衣物特有的纹理瑕疵，以此构建负向提示（Negative Prompts）<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>T</mi><mi>c</mi></msubsup></mrow><annotation encoding="application/x-tex">f^c_T</annotation></semantics></math></span>。</li>
+<li><strong>结构仿射变换 (SATs)</strong>：将提取出的低级缺陷特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>T</mi><mi>c</mi></msubsup></mrow><annotation encoding="application/x-tex">f^c_T</annotation></semantics></math></span>，映射为具备“平整、清晰、全可视”等结构化属性的表征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>A</mi><mi>c</mi></msubsup></mrow><annotation encoding="application/x-tex">f^c_A</annotation></semantics></math></span>，与 RAM 联合训练以防特征空间偏移，弥补衣服图像所缺失的结构性。</li>
+</ul>
+<h4>Stage 2: 半监督潜在扩散模型 (S-LDM)</h4>
+<p>在 LDN 的空间指导下，S-LDM 通过标记数据与额外无标签数据的混合训练来提升图像保真度：</p>
+<ul>
+<li><strong>级联架构</strong>：采用去噪过程（Denoising Process）与对齐过程（Alignment Process）。</li>
+<li><strong>稳态变换域损失 (STD Loss)</strong>：在对齐阶段，将模型输出转化为半监督优化目标，不仅使其契合自然图案的全局分布，还能精准对齐当前参考衣物的特定细节。
+<ul>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">L</mi><mtext>STD</mtext></msub><mo>=</mo><msubsup><mrow><mo fence="true">∥</mo><msub><mi mathvariant="bold">v</mi><mtext>real</mtext></msub><mo>−</mo><msub><mi mathvariant="bold">v</mi><mtext>pred</mtext></msub><mo fence="true">∥</mo></mrow><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mrow><mo fence="true">∥</mo><msub><mi mathvariant="bold">d</mi><mtext>gen</mtext></msub><mo>−</mo><msub><mi mathvariant="bold">d</mi><mtext>ref</mtext></msub><mo fence="true">∥</mo></mrow><mn>2</mn><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\mathcal{L}_{\text{STD}} = \left\| \mathbf{v}_{\text{real}} - \mathbf{v}_{\text{pred}} \right\|_2^2 + \left\| \mathbf{d}_{\text{gen}} - \mathbf{d}_{\text{ref}} \right\|_2^2</annotation></semantics></math></span></li>
+</ul>
+</li>
+<li><strong>卷积局部相似性 (CLS)</strong>：针对图案本质上的“局部一致性”规律，通过局部特征匹配来保障输出设计的视觉连贯性。
+<ul>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">L</mi><mrow><mi>C</mi><mi>L</mi><mi>S</mi></mrow></msub><mo>=</mo><mo>−</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></msubsup><mfrac><mrow><mn>2</mn><mo>∑</mo><mrow><mo fence="true">(</mo><msubsup><mover accent="true"><mi>W</mi><mo>^</mo></mover><mi>i</mi><mi>p</mi></msubsup><msubsup><mi>W</mi><mi>i</mi><mi>p</mi></msubsup><mo fence="true">)</mo></mrow></mrow><mrow><mo>∑</mo><msubsup><mover accent="true"><mi>W</mi><mo>^</mo></mover><mi>i</mi><mi>p</mi></msubsup><mo>+</mo><mo>∑</mo><msubsup><mi>W</mi><mi>i</mi><mi>p</mi></msubsup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathcal{L}_{CLS} = -\sum_{i=1}^{N} \frac{2 \sum \left( \hat{W}_i^p W_i^p \right)}{\sum \hat{W}_i^p + \sum W_i^p}</annotation></semantics></math></span></li>
+</ul>
+</li>
+</ul>
+<p align="center">
+  <img src="/assets/images/content/slddm/result2.jpg" alt="SLDDM-TPG Model Architecture" width="65%" loading="lazy" decoding="async">
+  <br>
+  <span>图 4: SLDDM-TPG与其他方法在VITON-HD数据集（泛化实验）上的比较效果</span>
+</p>
+<h2 id="section-4">4. 创新性贡献</h2>
+<ol>
+<li><strong>首创任务框架</strong>：提出了首个实现高保真、细粒度且基于真实衣物的纺织图案生成模型 SLDDM-TPG。</li>
+<li><strong>核心痛点攻克</strong>：创新性提出潜在解耦网络（LDN），从根本上解决了衣物表征学习中的“特征混淆”问题。</li>
+<li><strong>半监督对齐策略</strong>：S-LDM 结合全新的 STD 损失对齐过程，高效利用无标注数据，极大突破了数据稀缺带来的泛化瓶颈。</li>
+<li><strong>全新数据集构建</strong>：开源了首个链接衣物与图案配对的高分辨率数据集 <strong>CTP-HD</strong>，如下图所示。</li>
+</ol>
+<p align="center">
+  <img src="/assets/images/content/slddm/data.jpg" alt="SLDDM-TPG Model Architecture" width="65%" loading="lazy" decoding="async">
+  <br>
+  <span>图 5: CTP-HD 数据集每个样本包含的数据示例</span>
+</p>
+<h2 id="section-5">5. 总结</h2>
+<p>SLDDM-TPG 为时尚设计领域的纹理提取与重建立了一套极具潜力的标准范式。通过精妙的潜在特征解耦机制和半监督生成对齐策略，模型在 CTP-HD&nbsp;数据集上优于主流&nbsp;I2I&nbsp;与相关 TPG&nbsp;方法取得&nbsp;SOTA (FID 高 4.1，SSIM 高 0.116), 并且在公开的虚拟试衣数据集&nbsp;VITON-HD&nbsp;上展现出良好的&nbsp;Zero-shot 泛化性能。这为未来数字服装、智能设计制造等产业提供了强有力的技术支撑。</p>
+<p align="center">
+  <img src="/assets/images/content/slddm/more.jpg" alt="SLDDM-TPG Model Architecture" width="85%" loading="lazy" decoding="async">
+  <br>
+  <span>图 6: 不同方法以及我们提出的 SLDDM-TPG 方法在 CTP-HD 数据集上的更多定性结果</span>
+</p></div></section><footer><a data-site-link href="/#slddm"><span data-en="← Back to homepage entry">← 返回主页对应条目</span></a><a href="#article"><span data-en="Back to top">回到页首</span></a></footer></main></body></html>

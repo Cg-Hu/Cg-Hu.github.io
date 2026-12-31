@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>6 个主流音视频生成模型推理性能 · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io/work/video-benchmark/"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>
+<body class="detail"><a class="skip" href="#article"><span data-en="Skip to article">跳到正文</span></a><main id="article" tabindex="-1"><nav><div class="jump"><a rel="home" href="/"><span data-en="Chenggong Hu · Home">胡成功 · 主页</span></a><a data-site-link href="/#publications"><span data-en="Papers">论文</span></a><a data-site-link href="/#experience"><span data-en="Experience">实习</span></a></div><button type="button" id="language" hidden lang="en">English</button></nav><header class="article-header"><p class="eyebrow"><span data-en="Research note">研究记录</span> <span aria-hidden="true"> / </span> Video generation benchmark</p><h1 data-en="Inference benchmarks for six audio–video generation models">6 个主流音视频生成模型推理性能</h1></header><section><h2><span data-en="Overview">研究概览</span></h2><p><span data-en="A single-H20 comparison of six audio–video generators, with inference times, memory usage and side-by-side samples for matched scenes.">在单卡 H20 上统一测试六种音视频生成模型，记录推理时间、显存占用，并用相同场景对比生成效果。</span></p></section><figure class="cover"><img src="/assets/images/content/benchmark/cover.jpg" alt="Video generation benchmark" decoding="async"></figure><section class="archive"><h2><span data-en="Original report · Chinese">项目原文</span></h2><details class="toc"><summary><span data-en="Contents (Chinese)">文章目录</span></summary><div lang="zh-CN"><a href="#section-1">1. 测试背景与条件</a><a href="#section-2">2. 模型概览</a><a href="#section-3">3. 推理性能对比</a><a href="#section-4">4. 架构对比</a><a href="#section-5">5. 效果对比（3 组典型场景）</a><a href="#section-6">6. 数据来源</a></div></details><div class="prose" lang="zh-CN"><blockquote>
+<p>这是一份关于当前主流音视频生成模型的推理性能实测记录。统一在 H20 (96GB) 单卡（MAGI-2 除外）上，以 640×640、5 秒视频为基准，对 MOVA、LTX-2.3、Bernini-S2V、MiniMax-H3、MAGI-2 Preview、LTX-2.5 六个模型进行推理耗时、显存与效果对比，并额外加入 MiniMax-H3 Turbo 作为 H3 的加速变体一并测试。</p>
+</blockquote>
+<h2 id="section-1">1. 测试背景与条件</h2>
+<p>视频生成模型的选型，不能只看论文里的效果 demo，推理成本往往才是落地的决定性因素。这次实测的目标，是在<strong>统一的输入条件和硬件环境</strong>下，横向对比几个主流音视频生成模型，得到一个可用于工程选型的量化结论。</p>
+<p>统一测试条件：</p>
+<ul>
+<li><strong>分辨率 / 时长</strong>：640×640，5 秒视频；</li>
+<li><strong>硬件</strong>：NVIDIA H20 (96GB)；</li>
+<li><strong>推理框架</strong>：FlashAttention 3 + CUDA 12.6；</li>
+<li><strong>部署</strong>：除 MAGI-2 Preview（需 8×H20）外，其余模型均单卡（1×H20）可跑。</li>
+</ul>
+<p>覆盖的模型共 <strong>6 个主流模型 + 1 个加速变体</strong>：</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>模型</th><th>机构</th><th>参数规模</th></tr></thead><tbody><tr><td>MOVA</td><td>OpenMOSS（开源）</td><td>32B（18B 激活）</td></tr><tr><td>LTX-2.3</td><td>Lightricks（开源）</td><td>22B DiT</td></tr><tr><td>Bernini-S2V</td><td>ByteDance（开源）</td><td>14B</td></tr><tr><td>MiniMax-H3</td><td>MiniMax（Base 开源）</td><td>33B dense</td></tr><tr><td>MAGI-2 Preview</td><td>Sand.ai（开源）</td><td>114B（6B 激活，MoE）</td></tr><tr><td>LTX-2.5</td><td>Lightricks（开源）</td><td>22B DiT</td></tr><tr><td>MiniMax-H3 Turbo</td><td>MiniMax（加速变体）</td><td>33B dense</td></tr></tbody></table></div>
+<h2 id="section-2">2. 模型概览</h2>
+<h3>MOVA（OpenMOSS）</h3>
+<p>面向「可扩展、音画同步」的视频-音频联合生成模型。采用<strong>双塔 DiT</strong> 架构，主 DiT 32B（18B 激活），配合 1.3B 的 Audio DiT 和 2.6B 的 Bridge 模块，将视频与音频两条塔桥接起来，实现 8 秒 720p 的同步输出。</p>
+<ul>
+<li>输入：Image + Text</li>
+<li>输出：8s · 720p</li>
+<li>架构：双塔 DiT + Audio DiT 1.3B + Bridge 2.6B</li>
+</ul>
+<h3>LTX-2.3（Lightricks）</h3>
+<p>高效音视频联合基础模型，22B 双流 DiT，文本侧使用 Gemma 3，视频侧采用更轻快的 <strong>Conv VAE</strong> 解码器，在保持画质的同时显著降低解码开销。</p>
+<ul>
+<li>输入：Text + Image + Video</li>
+<li>输出：Audio + Video</li>
+<li>架构：22B 双流 DiT + Conv VAE</li>
+</ul>
+<h3>Bernini-S2V（ByteDance）</h3>
+<p>基于 Wan 架构演进的语音驱动视频生成模型。从 Wan2.2 升级到 Wan-S2V Renderer，核心是<strong>引入音频输入</strong>，实现音频驱动的说话/动作视频生成，且原生支持统一的视频编辑框架。</p>
+<ul>
+<li>输入：Text + Image + Audio</li>
+<li>输出：音频驱动的视频生成</li>
+<li>底座：Wan2.2 → Wan-S2V（增加 Audio 输入）</li>
+</ul>
+<h3>MiniMax-H3（MiniMax）</h3>
+<p>全能（Omni）生成系统，33B dense 的<strong>单流 Omni-Transformer</strong>，统一处理图像、文本、视频、音频四模态，输出支持 15 秒、2K、立体声。</p>
+<ul>
+<li>输入：Img + Text + Video + Audio</li>
+<li>输出：15s · 2K · 立体声</li>
+<li>架构：单流 Omni-Transformer</li>
+</ul>
+<h3>MAGI-2 Preview（Sand.ai）</h3>
+<p>以 MoE 架构大幅扩展视频生成规模，总参数高达 114B，但<strong>激活仅约 6B</strong>，在推理时用稀疏激活换取单步速度。也是本次唯一需要多卡（8×H20）部署的模型。</p>
+<ul>
+<li>输入：Text + Image</li>
+<li>输出：10s · 1080p</li>
+<li>架构：MoE 单流 Transformer</li>
+</ul>
+<h3>LTX-2.5（Lightricks）</h3>
+<p>LTX-2.3 的升级版，换用更强的 Gemma 4 12B 文本编码器与更高画质的 <strong>DiffVAE</strong> 解码器，并新增多镜头生成与 Diffusion Decoder 能力。</p>
+<ul>
+<li>输入：Text + Image + Video</li>
+<li>新特性：多镜头生成 · Diffusion Decoder</li>
+</ul>
+<h2 id="section-3">3. 推理性能对比</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>模型</th><th>GPU</th><th>推理步数</th><th>总耗时</th><th>平均单步</th><th>峰值显存</th></tr></thead><tbody><tr><td>MOVA</td><td>1×H20</td><td>8 steps</td><td>2min 40s</td><td>20s/step</td><td>71.7G</td></tr><tr><td>LTX-2.3</td><td>1×H20</td><td>8 + 2 (V2V)</td><td>1min 16s</td><td>7.6s/step</td><td>80G</td></tr><tr><td>Bernini-S2V</td><td>1×H20</td><td>4 steps</td><td>1min 30s</td><td>22.5s/step</td><td><strong>50G</strong></td></tr><tr><td>MiniMax-H3</td><td>1×H20</td><td>50 steps</td><td><strong>13min 46s</strong></td><td>16.5s/step</td><td>82G</td></tr><tr><td>MiniMax-H3 Turbo</td><td>1×H20</td><td>4 steps</td><td>1min 13s</td><td>18.4s/step</td><td>83G</td></tr><tr><td>MAGI-2 Preview</td><td>8×H20</td><td>100 steps</td><td>6min 57s</td><td><strong>4.17s/step</strong></td><td>63G</td></tr><tr><td>LTX-2.5</td><td>1×H20</td><td>8 (320²) + 3 (640²)</td><td><strong>20s</strong></td><td><strong>1.82s/step</strong></td><td>80G</td></tr></tbody></table></div>
+<h3>关键结论</h3>
+<ul>
+<li><strong>最快总耗时</strong>：LTX-2.5 以 <strong>20 秒</strong>遥遥领先（8+3 步、1.82s/step），是唯一进入半分钟内的模型，碾压第二名一个数量级；</li>
+<li><strong>最快单步</strong>：LTX-2.5 的 1.82s/step 第一，其次 MAGI-2 的 4.17s/step（靠 8 卡并行 + MoE 6B 激活）；</li>
+<li><strong>最低显存</strong>：Bernini-S2V 仅需 <strong>50G</strong>，单卡轻松可跑，是显存最友好的选择；</li>
+<li><strong>部署门槛</strong>：除 MAGI-2（需 8×H20）外，其余 6 个模型均 1×H20 即可部署；</li>
+<li><strong>最长耗时</strong>：MiniMax-H3 需要 50 步，总耗时 13min 46s；其 Turbo 版砍到 4 步后降至 1min 13s，步数蒸馏对 H3 的收益十分明显。</li>
+</ul>
+<h2 id="section-4">4. 架构对比</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>维度</th><th>MOVA</th><th>LTX-2.3</th><th>Bernini-S2V</th><th>MiniMax-H3</th><th>MAGI-2</th><th>LTX-2.5</th></tr></thead><tbody><tr><td>总参数</td><td>32B</td><td>22B (DiT)</td><td>14B (Dense)</td><td>33B (Dense)</td><td>114B (MoE)</td><td>22B (DiT)</td></tr><tr><td>激活参数</td><td>18B</td><td>22B</td><td>14B</td><td>33B</td><td>~6B</td><td>22B</td></tr><tr><td>统一音视频</td><td>✅ Bridge</td><td>✅ 非对称双流</td><td>✅ Wan-S2V (Audio)</td><td>✅ 单流 Omni</td><td>✅ 单流 MoE</td><td>✅ 双流</td></tr><tr><td>文本编码器</td><td>UMT5</td><td>Gemma 3</td><td>UMT5</td><td>Qwen3-VL-32B</td><td>Qwen3.5-27B</td><td>Gemma 4 12B</td></tr><tr><td>位置编码</td><td>Aligned RoPE</td><td>3D+1D</td><td>SA-3D RoPE</td><td>3D MM-RoPE</td><td>3D RoPE</td><td>3D RoPE</td></tr><tr><td>推理框架</td><td>DiffSynth</td><td>diffusers</td><td>DiffSynth</td><td>SGLang/ComfyUI</td><td>SGLang</td><td>diffusers/ComfyUI</td></tr><tr><td>视频编辑</td><td>❌</td><td>❌</td><td>✅ 统一框架</td><td>❌</td><td>❌</td><td>❌</td></tr></tbody></table></div>
+<p>从架构维度可以看出几个趋势：</p>
+<ul>
+<li><strong>统一多模态</strong>是主流方向，六个模型都在不同层面实现了音视频统一建模，但实现路径差异很大：MOVA 用 Bridge 桥接双塔，H3 用单流 Omni，LTX 用非对称双流；</li>
+<li><strong>文本编码器</strong>全面转向大语言模型（Gemma、Qwen、UMT5），从专有小模型演进到通用 LLM 骨干；</li>
+<li><strong>视频编辑能力</strong>目前只有 Bernini-S2V 原生支持统一框架，是它的差异化优势；</li>
+<li><strong>推理框架</strong>呈现分化：轻量模型多用 diffusers/DiffSynth，重量级 MoE 模型则依赖 SGLang。</li>
+</ul>
+<h2 id="section-5">5. 效果对比（3 组典型场景）</h2>
+<p>同一 Prompt 下，7 路模型的输出对比（含 MiniMax-H3 Turbo）。每组视频均含音频，点击可播放。</p>
+<h3>场景 #0 — 樱花列车</h3>
+<blockquote>
+<p>女性角色白色连衣裙，乘坐小火车穿越樱花海</p>
+</blockquote>
+<div class="sample-grid">
+<figure>
+<video src="/assets/videos/benchmark/01_mova_0.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/01_mova_0.jpg" aria-label="MOVA · 8步 · 2m40s"></video>
+<figcaption>MOVA · 8步 · 2m40s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/02_ltx_0.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/02_ltx_0.jpg" aria-label="LTX-2.3 · 8+2步 · 1m16s"></video>
+<figcaption>LTX-2.3 · 8+2步 · 1m16s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/03_bernini_0.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/03_bernini_0.jpg" aria-label="Bernini-S2V · 4步 · 1m30s"></video>
+<figcaption>Bernini-S2V · 4步 · 1m30s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/04_h3_0.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/04_h3_0.jpg" aria-label="MiniMax-H3 · 50步 · 13m46s"></video>
+<figcaption>MiniMax-H3 · 50步 · 13m46s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/05_h3turbo_0.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/05_h3turbo_0.jpg" aria-label="H3 Turbo · 4步 · 1m13s"></video>
+<figcaption>H3 Turbo · 4步 · 1m13s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/06_magi2_0.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/06_magi2_0.jpg" aria-label="MAGI-2 · 100步 · 6m57s"></video>
+<figcaption>MAGI-2 · 100步 · 6m57s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/07_ltx25_0.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/07_ltx25_0.jpg" aria-label="LTX-2.5 · 8+3步 · 20s"></video>
+<figcaption>LTX-2.5 · 8+3步 · 20s</figcaption>
+</figure>
+</div>
+<h3>场景 #5 — 城市夜景</h3>
+<blockquote>
+<p>男性角色 + 企鹅，繁华城市夜景，红灯笼与节日灯光</p>
+</blockquote>
+<div class="sample-grid">
+<figure>
+<video src="/assets/videos/benchmark/08_mova_5.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/08_mova_5.jpg" aria-label="MOVA · 8步 · 2m40s"></video>
+<figcaption>MOVA · 8步 · 2m40s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/09_ltx_5.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/09_ltx_5.jpg" aria-label="LTX-2.3 · 8+2步 · 1m16s"></video>
+<figcaption>LTX-2.3 · 8+2步 · 1m16s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/10_bernini_5.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/10_bernini_5.jpg" aria-label="Bernini-S2V · 4步 · 1m30s"></video>
+<figcaption>Bernini-S2V · 4步 · 1m30s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/11_h3_5.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/11_h3_5.jpg" aria-label="MiniMax-H3 · 50步 · 13m46s"></video>
+<figcaption>MiniMax-H3 · 50步 · 13m46s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/12_h3turbo_5.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/12_h3turbo_5.jpg" aria-label="H3 Turbo · 4步 · 1m13s"></video>
+<figcaption>H3 Turbo · 4步 · 1m13s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/13_magi2_5.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/13_magi2_5.jpg" aria-label="MAGI-2 · 100步 · 6m57s"></video>
+<figcaption>MAGI-2 · 100步 · 6m57s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/14_ltx25_5.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/14_ltx25_5.jpg" aria-label="LTX-2.5 · 8+3步 · 20s"></video>
+<figcaption>LTX-2.5 · 8+3步 · 20s</figcaption>
+</figure>
+</div>
+<h3>场景 #10 — 溪流岸边</h3>
+<blockquote>
+<p>女性角色蓝白长裙，阳光斑驳的溪流岸边与野花</p>
+</blockquote>
+<div class="sample-grid">
+<figure>
+<video src="/assets/videos/benchmark/15_mova_10.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/15_mova_10.jpg" aria-label="MOVA · 8步 · 2m40s"></video>
+<figcaption>MOVA · 8步 · 2m40s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/16_ltx_10.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/16_ltx_10.jpg" aria-label="LTX-2.3 · 8+2步 · 1m16s"></video>
+<figcaption>LTX-2.3 · 8+2步 · 1m16s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/17_bernini_10.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/17_bernini_10.jpg" aria-label="Bernini-S2V · 4步 · 1m30s"></video>
+<figcaption>Bernini-S2V · 4步 · 1m30s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/18_h3_10.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/18_h3_10.jpg" aria-label="MiniMax-H3 · 50步 · 13m46s"></video>
+<figcaption>MiniMax-H3 · 50步 · 13m46s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/19_h3turbo_10.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/19_h3turbo_10.jpg" aria-label="H3 Turbo · 4步 · 1m13s"></video>
+<figcaption>H3 Turbo · 4步 · 1m13s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/20_magi2_10.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/20_magi2_10.jpg" aria-label="MAGI-2 · 100步 · 6m57s"></video>
+<figcaption>MAGI-2 · 100步 · 6m57s</figcaption>
+</figure>
+<figure>
+<video src="/assets/videos/benchmark/21_ltx25_10.mp4" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/video-benchmark/21_ltx25_10.jpg" aria-label="LTX-2.5 · 8+3步 · 20s"></video>
+<figcaption>LTX-2.5 · 8+3步 · 20s</figcaption>
+</figure>
+</div>
+<h2 id="section-6">6. 数据来源</h2>
+<ul>
+<li><strong>MOVA</strong> — OpenMOSS, "MOVA: Towards Scalable and Synchronized Video–Audio Generation" (2026). <a href="https://github.com/OpenMOSS/MOVA">github.com/OpenMOSS/MOVA</a></li>
+<li><strong>MiniMax-H3</strong> — MiniMax, "H3-Base: Omni-Modal Generative System". <a href="https://huggingface.co/MiniMaxAI/MiniMax-H3">huggingface.co/MiniMaxAI/MiniMax-H3</a></li>
+<li><strong>MAGI-2 Preview</strong> — Sand.ai, "Magi-2 Preview: Scaling Video Generation with MoE". <a href="https://sand.ai/blog/magi-2-preview">sand.ai/blog/magi-2-preview</a></li>
+<li><strong>LTX-2.3 / LTX-2.5</strong> — Lightricks, "LTX-2: Efficient Joint Audio-Visual Foundation Model" (2026). <a href="https://huggingface.co/Lightricks/LTX-2">huggingface.co/Lightricks/LTX-2</a></li>
+<li><strong>Bernini-S2V</strong> — ByteDance, "Bernini: Latent Semantic Planning for Video Diffusion" (2026).</li>
+</ul>
+<blockquote>
+<p>推理数据基于 H20 (96GB) GPU 实测，报告生成时间 2026-08。</p>
+</blockquote></div></section><footer><a data-site-link href="/#research"><span data-en="← Back to homepage entry">← 返回主页对应条目</span></a><a href="#article"><span data-en="Back to top">回到页首</span></a></footer></main></body></html>

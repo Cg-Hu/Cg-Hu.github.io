@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Geometry-guided Emotion Modulation for Controllable and Photorealistic Emotional Talking Face Generation · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io/work/gemtalk/"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>
+<body class="detail"><a class="skip" href="#article"><span data-en="Skip to article">跳到正文</span></a><main id="article" tabindex="-1"><nav><div class="jump"><a rel="home" href="/"><span data-en="Chenggong Hu · Home">胡成功 · 主页</span></a><a data-site-link href="/#publications"><span data-en="Papers">论文</span></a><a data-site-link href="/#experience"><span data-en="Experience">实习</span></a></div><button type="button" id="language" hidden lang="en">English</button></nav><header class="article-header"><p class="eyebrow"><span data-en="Paper">论文</span> <span aria-hidden="true"> / </span> GemTalk</p><h1>Geometry-guided Emotion Modulation for Controllable and Photorealistic Emotional Talking Face Generation</h1><p class="venue">ACM MM 2026 <span data-en="First author">第一作者</span></p><p class="authors"><b>Chenggong Hu</b>, Shaoyin Ma, Yi Wang, Li Sun, Mingli Song, Jie Song</p><div class="paper-links"><a href="https://arxiv.org/abs/2608.00663">arXiv</a><a href="https://arxiv.org/pdf/2608.00663">PDF</a></div></header><section><h2><span data-en="Overview">研究概览</span></h2><ul class="work-points">
+            <li><strong data-en="Motivation.">动机：</strong> <span data-en="The same line can be spoken with a faint smile or a broad grin. Implicit facial features preserve texture but offer no direct control over intensity; geometry alone is easier to edit but can lose texture and identity.">同一句台词可以带着微笑，也可以笑得很开。隐式面部特征能保留纹理，却很难单独调节笑容的强度；只用显式几何驱动，又容易损失面部细节和人物特征。</span></li>
+            <li><strong data-en="Method.">方法：</strong> <span data-en="We use facial blendshape coefficients to modulate a learned emotion representation. The coefficients provide a continuous control over intensity, while conflict-aware training and adaptive smoothing keep expressions consistent across frames.">用显式面部混合系数调节隐式情感表征，让表情强度连续可调，而不必重新指定整张脸。训练中处理相互冲突的监督信号，再用自适应平滑减少相邻帧的表情跳变。</span></li>
+            <li><strong data-en="Results.">结果：</strong> <span data-en="On MEAD and RAVDESS, Fréchet Video Distance (FVD) fell by 5.96% and emotion recognition accuracy rose by 8.15% relative to the comparison methods. The model also outperformed several non-emotional baselines on HTDF.">在 MEAD 和 RAVDESS 上，相比对比方法，视频生成质量指标 FVD 降低 5.96%，情感识别准确率提升 8.15%。在不要求情感控制的 HTDF 上，也优于多种常规人脸生成方法。</span></li>
+          </ul></section><figure class="cover"><img src="/assets/images/content/gemtalk.jpeg" alt="GemTalk" decoding="async"></figure><section class="archive"><h2><span data-en="Original report · Chinese">项目原文</span></h2><details class="toc"><summary><span data-en="Contents (Chinese)">文章目录</span></summary><div lang="zh-CN"><a href="#section-1">1. 全景速览</a><a href="#section-2">2. 动机与核心洞察</a><a href="#section-3">3. 数据与处理</a><a href="#section-4">4. 方法：四个阶段</a><a href="#section-5">5. 三阶段训练策略</a><a href="#section-6">6. 实验结果</a><a href="#section-7">7. 总结</a></div></details><div class="prose" lang="zh-CN"><blockquote>
+<p>给定一段音频和一张参考人脸图像，<strong>GemTalk</strong> 就能生成唇形对齐、且携带精准音频情绪的说话人视频。它首创了几何先验引导的隐式特征调制模块，在不损失视觉高频细节的前提下，实现了精准、连续的情感强度控制，且不对视频质量和唇音同步造成损失。</p>
+</blockquote>
+<h2 id="section-1">1. 全景速览</h2>
+<p><strong>一句话总结</strong>：GemTalk 让「隐式特征决定 <em>什么情感</em>（语义方向）」，让「显式几何先验决定 <em>多强情感</em>（幅值）」，首次在扩散模型中做到连续、精确的情感强度控制。</p>
+<p><strong>核心模块</strong>：</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>模块</th><th>全称</th><th>输入 → 输出</th></tr></thead><tbody><tr><td>Backbone</td><td>情感无关唇同步骨架</td><td>音频 + 参考帧 → 基础视频</td></tr><tr><td>V-AEP</td><td>视觉引导音频情感投影</td><td>音频 → 隐式唇特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>l</mi><mi>a</mi></msubsup></mrow><annotation encoding="application/x-tex">f_l^a</annotation></semantics></math></span> + 表情特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>e</mi><mi>a</mi></msubsup></mrow><annotation encoding="application/x-tex">f_e^a</annotation></semantics></math></span></td></tr><tr><td>D-GPG</td><td>扩散式几何先验生成器</td><td>音频 → 45 维 blendshape <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub></mrow><annotation encoding="application/x-tex">b_{geo}</annotation></semantics></math></span></td></tr><tr><td>LECM</td><td>唇-表情协同模块</td><td>唇特征 + 表情特征 → 协同表情特征</td></tr><tr><td><strong>GEM</strong>（核心）</td><td>几何引导情感调制</td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub><mo>+</mo><mo stretchy="false">(</mo><msubsup><mi>f</mi><mi>l</mi><mi>a</mi></msubsup><mo separator="true">,</mo><msubsup><mi>f</mi><mi>e</mi><mi>a</mi></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">F_{geo} + (f_l^a, f_e^a)</annotation></semantics></math></span> → 幅值重校准特征</td></tr></tbody></table></div>
+<p>数据流：</p>
+<pre><code class="language-text">参考人脸 I_ref + 驱动音频 a
+        │
+        ├── V-AEP（隐式路径）──→ 唇特征 f_l^a + 表情特征 f_e^a
+        │
+        └── D-GPG（显式路径）──→ 45维 blendshape b_geo ──投影──→ F_geo
+                                        │
+                                        ▼
+                          GEM 模块（F_geo 作 KV，重校准隐式特征幅值）
+                                        │
+                                        ▼
+                          Denoising U-Net（情感条件 → 说话视频）
+</code></pre>
+<p><img src="/assets/images/content/gemtalk/main.jpg" alt="GemTalk 整体框架" loading="lazy" decoding="async"></p>
+<p align="center">
+  <video src="/assets/images/content/gemtalk/video3.mp4" width="90%" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/gemtalk/video3.jpg" aria-label="视频 1: GemTalk 在面部情感连续可控上的效果（无需任何情感强度标签）"></video>
+  <br>
+  <span>视频 1: GemTalk 在面部情感连续可控上的效果（无需任何情感强度标签）</span>
+</p>
+<h2 id="section-2">2. 动机与核心洞察</h2>
+<h3>2.1 两类现有方法的困境</h3>
+<p>音频驱动情绪说话人脸生成，长期卡在一个两难里：</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>方法类型</th><th>代表</th><th>优势</th><th>致命缺陷</th></tr></thead><tbody><tr><td><strong>隐式表示</strong></td><td>Hallo、Sonic、DICE-Talk</td><td>语义丰富、视觉质量高</td><td>特征幅值由噪声/初始化随机决定，与肌肉激活无关 → 情感「平均化」，无法控制强度</td></tr><tr><td><strong>显式几何</strong></td><td>SadTalker、EAT、EDTalk</td><td>控制精准</td><td>依赖 warping/渲染 → 像素扭曲、高频纹理丢失、身份漂移</td></tr></tbody></table></div>
+<h3>2.2 核心洞察：注意力内积的几何分解</h3>
+<p>在扩散模型的 Cross-Attention 里，注意力分数就是 Query 与 Key 的内积：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Score</mtext><mo>=</mo><mi>Q</mi><mo>⋅</mo><mi>K</mi><mo>=</mo><mi mathvariant="normal">∥</mi><mi>Q</mi><mi mathvariant="normal">∥</mi><mo>⋅</mo><mi mathvariant="normal">∥</mi><mi>K</mi><mi mathvariant="normal">∥</mi><mo>⋅</mo><mi>cos</mi><mo>⁡</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\text{Score} = Q \cdot K = \|Q\| \cdot \|K\| \cdot \cos\theta</annotation></semantics></math></span>
+<p>拆成两个正交分量：</p>
+<ul>
+<li>🔹 <strong>方向分量 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>cos</mi><mo>⁡</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\cos\theta</annotation></semantics></math></span></strong> → 决定「<strong>哪种情感</strong>」（隐式方法擅长捕捉）；</li>
+<li>🔹 <strong>幅值分量 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><mi>K</mi><mi mathvariant="normal">∥</mi></mrow><annotation encoding="application/x-tex">\|K\|</annotation></semantics></math></span></strong> → 决定「<strong>情感有多强</strong>」（隐式方法完全失控，即 "radial invariance" 问题）。</li>
+</ul>
+<p><strong>GemTalk 的思路</strong>：保留隐式特征的语义方向 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>cos</mi><mo>⁡</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\cos\theta</annotation></semantics></math></span> 不变，用显式几何先验（blendshape 系数）动态重校准幅值 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><mi>K</mi><mi mathvariant="normal">∥</mi></mrow><annotation encoding="application/x-tex">\|K\|</annotation></semantics></math></span>，让 Cross-Attention 同时获得「什么情感」和「多强情感」两方面信息。</p>
+<h3>2.3 四个研究问题</h3>
+<ol>
+<li>如何在不牺牲视觉保真度的前提下，实现<strong>连续、精确的情感强度控制</strong>？</li>
+<li>如何弥合音频与视觉的模态鸿沟，提取与视觉生成目标一致的<strong>情感表示</strong>？</li>
+<li>如何对唇部与表情做<strong>协同建模</strong>，保证面部整体一致？</li>
+<li>如何防止参考帧静态情感的<strong>泄漏污染</strong>？</li>
+</ol>
+<h2 id="section-3">3. 数据与处理</h2>
+<h3>3.1 三个数据集</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>数据集</th><th>用途</th><th>内容</th><th>情感标签</th></tr></thead><tbody><tr><td><strong>MEAD</strong></td><td>主训练集（情感）</td><td>大规模多情感音视频</td><td>8 类</td></tr><tr><td><strong>HDTF</strong></td><td>骨架训练集（非情感）</td><td>高清说话人脸</td><td>无</td></tr><tr><td><strong>RAVDESS</strong></td><td>评测集</td><td>标准化情感音视频</td><td>8 类</td></tr></tbody></table></div>
+<h3>3.2 关键维度</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>参数</th><th>值</th></tr></thead><tbody><tr><td>视频帧率 / 人脸裁剪</td><td>25 fps / 256×256</td></tr><tr><td>Wav2Vec 输出</td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>a</mi></msub><mo>×</mo><mn>768</mn></mrow><annotation encoding="application/x-tex">T_a \times 768</annotation></semantics></math></span></td></tr><tr><td>视觉情感特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span></td><td>512</td></tr><tr><td>Blendshape</td><td>52 → <strong>45</strong>（丢弃 7 个低激活维度）</td></tr><tr><td>音频上下文 token <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span></td><td>32</td></tr><tr><td>帧数 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> / batch <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span></td><td>16 / 见下</td></tr></tbody></table></div>
+<h3>3.3 预处理</h3>
+<ol>
+<li>视频统一为 25 fps，面部中心裁剪 256×256；</li>
+<li>音频送入冻结的 Wav2Vec → <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>a</mi></msub><mo>×</mo><mn>768</mn></mrow><annotation encoding="application/x-tex">T_a\times768</annotation></semantics></math></span> 帧级特征；</li>
+<li>用 ARKit 兼容工具提取 52 维 blendshape，丢弃 7 个激活率 &lt;0.05 的维度 → 45 维；</li>
+<li>8 类离散标签用于对比学习正/负样本分组。</li>
+</ol>
+<h2 id="section-4">4. 方法：四个阶段</h2>
+<h3>4.1 阶段零：情感无关唇同步骨架</h3>
+<p><strong>设计哲学</strong>：先用非情感数据（HDTF）建立稳定唇同步基础，再注入情感模块，避免情感与口型特征纠缠。</p>
+<p>组件来源：Reference Net（AnimateAnyone 的并行 2D UNet）、Motion-frame 策略（CyberHost / Diffused-Heads，前 2 帧作运动上下文）、时序模块（AnimateDiff 的帧间注意力）、以及本文设计的 <strong>Lip Attention</strong>。</p>
+<p>Lip Attention 在标准注意力里加掩码 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span>（口型区域外设 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi mathvariant="normal">∞</mi></mrow><annotation encoding="application/x-tex">-\infty</annotation></semantics></math></span>），强制音频只作用于嘴部：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Attention</mtext><mo stretchy="false">(</mo><mi>Q</mi><mo separator="true">,</mo><mi>K</mi><mo separator="true">,</mo><mi>V</mi><mo stretchy="false">)</mo><mo>=</mo><mtext>Softmax</mtext><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi mathvariant="normal">⊤</mi></msup></mrow><msqrt><mi>d</mi></msqrt></mfrac><mo>+</mo><mi>M</mi><mo fence="true">)</mo></mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">\text{Attention}(Q,K,V) = \text{Softmax}\!\left(\frac{QK^\top}{\sqrt{d}} + M\right)V</annotation></semantics></math></span>
+<h3>4.2 阶段一：V-AEP — 视觉引导音频情感投影</h3>
+<p><strong>动机</strong>：音频与视觉存在模态鸿沟——同一段音频对应的表情因人而异，简单对齐会过拟合特定身份。</p>
+<h4>(1) 视觉对比学习</h4>
+<p>用 ResEmoteNet（带 SE 注意力的多尺度 CNN）作视觉编码器，输入 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mn>3</mn><mo>×</mo><mn>256</mn><mo>×</mo><mn>256</mn></mrow></msup></mrow><annotation encoding="application/x-tex">X \in \mathbb{R}^{B\times N\times 3\times256\times256}</annotation></semantics></math></span>，仅借用其特征提取能力（不做分类）。配合激进数据增强（ColorJitter、RandomGrayscale、GaussianBlur 等），迫使网络依赖肌肉运动模式而非纹理来区分情感。</p>
+<p>4 个 Projector 把特征投影到共享情感空间：</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>Projector</th><th>输入</th><th>输出</th></tr></thead><tbody><tr><td>Visual-lip</td><td>ResEmoteNet 特征 × 唇部 mask</td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>L</mi><mi>v</mi></msubsup><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">f_L^v \in \mathbb{R}^{B\times N\times d}</annotation></semantics></math></span></td></tr><tr><td>Visual-exp</td><td>ResEmoteNet 特征 × 表情 mask</td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>E</mi><mi>v</mi></msubsup><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">f_E^v \in \mathbb{R}^{B\times N\times d}</annotation></semantics></math></span></td></tr><tr><td>Audio-lip</td><td>Wav2Vec 多尺度特征</td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>l</mi><mi>a</mi></msubsup><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>m</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">f_l^a \in \mathbb{R}^{B\times N\times m\times d}</annotation></semantics></math></span></td></tr><tr><td>Audio-exp</td><td>Wav2Vec 多尺度特征</td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>e</mi><mi>a</mi></msubsup><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>m</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">f_e^a \in \mathbb{R}^{B\times N\times m\times d}</annotation></semantics></math></span></td></tr></tbody></table></div>
+<p>其中 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>512</mn></mrow><annotation encoding="application/x-tex">d=512</annotation></semantics></math></span>，<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>32</mn></mrow><annotation encoding="application/x-tex">m=32</annotation></semantics></math></span>（音频上下文 token），mask 用二值空间掩码做区域隔离。</p>
+<p><strong>LECM（唇-表情协同模块）</strong>：插在视觉 projector 输出后、对比学习前。先做 Cross-Attention——表情特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>E</mi><mi>v</mi></msubsup></mrow><annotation encoding="application/x-tex">f_E^v</annotation></semantics></math></span> 作 Query、唇部特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>L</mi><mi>v</mi></msubsup></mrow><annotation encoding="application/x-tex">f_L^v</annotation></semantics></math></span> 作 Key/Value，提取唇动上下文 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">C_l</annotation></semantics></math></span>；再用 <strong>Sigmoid 门控残差</strong>注入：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>f</mi><mi>e</mi><mi>v</mi></msubsup><mo>=</mo><msubsup><mi>f</mi><mi>E</mi><mi>v</mi></msubsup><mo>+</mo><mtext>Sigmoid</mtext><mo stretchy="false">(</mo><msub><mi>α</mi><mi>L</mi></msub><mo stretchy="false">)</mo><mo>⋅</mo><msub><mi>C</mi><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">f_e^v = f_E^v + \text{Sigmoid}(\alpha_L) \cdot C_l</annotation></semantics></math></span>
+<p>其中 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>L</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_L</annotation></semantics></math></span> 初始化为极小值 → 训练初期门近乎关闭，随训练逐步打开，唇-表情协同信息渐进注入。</p>
+<p><strong>视觉对比学习</strong>（SupCon + Hard Negative Mining，以表情分支为例）：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi mathvariant="script">L</mi><mtext>exp</mtext><mtext>v</mtext></msubsup><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><mrow><mo>−</mo><mn>1</mn></mrow><mrow><mi mathvariant="normal">∣</mi><mi>P</mi><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mi mathvariant="normal">∣</mi></mrow></mfrac><munder><mo>∑</mo><mrow><mi>p</mi><mo>∈</mo><mi>P</mi><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></munder><mi>log</mi><mo>⁡</mo><mfrac><mrow><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msubsup><mi>f</mi><mi>e</mi><mi>v</mi></msubsup><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo>⋅</mo><msubsup><mi>f</mi><mi>e</mi><mi>v</mi></msubsup><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>τ</mi><mo stretchy="false">)</mo></mrow><mrow><munder><mo>∑</mo><mrow><mi>k</mi><mo>∈</mo><mi mathvariant="script">S</mi><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></munder><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msubsup><mi>f</mi><mi>e</mi><mi>v</mi></msubsup><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo>⋅</mo><msubsup><mi>f</mi><mi>e</mi><mi>v</mi></msubsup><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>τ</mi><mo stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathcal{L}_{\text{exp}}^{\text{v}} = \sum_{i} \frac{-1}{|P(i)|} \sum_{p \in P(i)} \log \frac{\exp(f_e^v(i)\cdot f_e^v(p)/\tau)}{\sum_{k \in \mathcal{S}(i)} \exp(f_e^v(i)\cdot f_e^v(k)/\tau)}</annotation></semantics></math></span>
+<p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P(i)</annotation></semantics></math></span> 为同情感正样本，<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">N</mi><mrow><mi>h</mi><mi>a</mi><mi>r</mi><mi>d</mi></mrow></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathcal{N}_{hard}(i)</annotation></semantics></math></span> 为最相似的 top-16 硬负样本，<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="script">S</mi><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo><mo>∪</mo><msub><mi mathvariant="script">N</mi><mrow><mi>h</mi><mi>a</mi><mi>r</mi><mi>d</mi></mrow></msub><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathcal{S}(i)=P(i)\cup\mathcal{N}_{hard}(i)</annotation></semantics></math></span>。相似度用点积（而非 cosine），使幅值参与梯度，与后续 GEM 重校准幅值呼应。</p>
+<p>总视觉损失：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="script">L</mi><mtext>visual</mtext></msub><mo>=</mo><msub><mi>λ</mi><mn>1</mn></msub><msubsup><mi mathvariant="script">L</mi><mtext>exp</mtext><mtext>v</mtext></msubsup><mo>+</mo><msub><mi>λ</mi><mn>2</mn></msub><msubsup><mi mathvariant="script">L</mi><mtext>lip</mtext><mtext>v</mtext></msubsup><mo separator="true">,</mo><mspace width="1em"></mspace><msub><mi>λ</mi><mn>1</mn></msub><mo>=</mo><mn>0.6</mn><mo separator="true">,</mo><mtext>&nbsp;</mtext><msub><mi>λ</mi><mn>2</mn></msub><mo>=</mo><mn>0.4</mn></mrow><annotation encoding="application/x-tex">\mathcal{L}_{\text{visual}} = \lambda_1 \mathcal{L}_{\text{exp}}^{\text{v}} + \lambda_2 \mathcal{L}_{\text{lip}}^{\text{v}}, \quad \lambda_1=0.6,\ \lambda_2=0.4</annotation></semantics></math></span>
+<h4>(2) 随机多目标音频投影</h4>
+<p>把音频特征对齐到视觉情感空间，核心是<strong>随机多目标对齐</strong>——不固定对齐到单一视觉目标，而是从同情感类别 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> 随机采样最多 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">k=4</annotation></semantics></math></span> 个目标帧：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="script">L</mi><mtext>align</mtext></msub><mo>=</mo><msub><mi mathvariant="double-struck">E</mi><mrow><mi>v</mi><mo>∼</mo><mi>V</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo></mrow></msub><mrow><mo fence="true">[</mo><mn>1</mn><mo>−</mo><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mo separator="true">,</mo><msubsup><mi>f</mi><mi>v</mi><mtext>target</mtext></msubsup><mo stretchy="false">)</mo><mo fence="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{L}_{\text{align}} = \mathbb{E}_{v \sim V(y)} \left[ 1 - \cos(\hat{f}_e^a, f_v^{\text{target}}) \right]</annotation></semantics></math></span>
+<p>这避免过拟合单一身份的表情习惯，提升泛化性。</p>
+<h3>4.3 阶段二：D-GPG — 扩散式几何先验生成器</h3>
+<p>Blendshape 是参数化的面部表情表示（ARKit 标准 52 个系数，每个 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[0,1]</annotation></semantics></math></span> 表示某肌肉激活强度）。GemTalk 丢弃 7 个低激活维度，用 45 维。</p>
+<p>D-GPG 是<strong>音频 + 身份条件</strong>的扩散模型，在 45 维 blendshape 空间去噪：</p>
+<ul>
+<li>输入：音频特征（<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>a</mi></msub><mo>×</mo><mn>768</mn></mrow><annotation encoding="application/x-tex">T_a\times768</annotation></semantics></math></span>）+ 参考帧 blendshape（身份条件 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>×</mo><mn>45</mn></mrow><annotation encoding="application/x-tex">1\times45</annotation></semantics></math></span>）；</li>
+<li>输出：<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>1</mn><mo>×</mo><mn>45</mn></mrow></msup></mrow><annotation encoding="application/x-tex">b_{geo} \in \mathbb{R}^{1\times45}</annotation></semantics></math></span>。</li>
+</ul>
+<p>训练损失（标准去噪扩散）：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="script">L</mi><mtext>D-GPG</mtext></msub><mo>=</mo><msub><mi mathvariant="double-struck">E</mi><mrow><mi>t</mi><mo separator="true">,</mo><msub><mi>x</mi><mn>0</mn></msub><mo separator="true">,</mo><mi>ϵ</mi></mrow></msub><mrow><mo fence="true">[</mo><mi mathvariant="normal">∥</mi><mi>ϵ</mi><mo>−</mo><msub><mi>ϵ</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><msub><mi>c</mi><mrow><mi>a</mi><mi>u</mi><mi>d</mi><mi>i</mi><mi>o</mi></mrow></msub><mo separator="true">,</mo><msub><mi>c</mi><mrow><mi>i</mi><mi>d</mi></mrow></msub><mo stretchy="false">)</mo><msup><mi mathvariant="normal">∥</mi><mn>2</mn></msup><mo fence="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{L}_{\text{D-GPG}} = \mathbb{E}_{t, x_0, \epsilon} \left[ \| \epsilon - \epsilon_\theta(x_t, t, c_{audio}, c_{id}) \|^2 \right]</annotation></semantics></math></span>
+<p><strong>45 个标量如何变成特征</strong>：经可学习投影层映射：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub><mo>=</mo><msub><mi>b</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub><mo>⋅</mo><msub><mi>W</mi><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="1em"></mspace><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>K</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">F_{geo} = b_{geo} \cdot W_{proj}, \quad F_{geo} \in \mathbb{R}^{B\times N\times K\times d}</annotation></semantics></math></span>
+<p>其中 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>45</mn></mrow><annotation encoding="application/x-tex">K=45</annotation></semantics></math></span>、<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>512</mn></mrow><annotation encoding="application/x-tex">d=512</annotation></semantics></math></span>。物理含义：每个 blendshape 系数映射为一个 512 维 token，45 个 token 组成一组「结构指令集」。</p>
+<h3>4.4 阶段三：GEM — 几何引导情感调制 ★核心★</h3>
+<p>GEM 把显式几何先验 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{geo}</annotation></semantics></math></span> 嵌入隐式情感特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msubsup><mi>f</mi><mi>l</mi><mi>a</mi></msubsup><mo separator="true">,</mo><msubsup><mi>f</mi><mi>e</mi><mi>a</mi></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(f_l^a, f_e^a)</annotation></semantics></math></span>，通过 <strong>GCA → GAA</strong> 两阶段实现「保留语义方向、重校准幅值」。下面以表情分支为例，唇部分走完全相同的流程。</p>
+<p><strong>输入</strong>：</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>输入</th><th>维度</th></tr></thead><tbody><tr><td>隐式音频-表情特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>f</mi><mi>e</mi><mi>a</mi></msubsup></mrow><annotation encoding="application/x-tex">f_e^a</annotation></semantics></math></span></td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>m</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbb{R}^{B\times N\times m\times d}</annotation></semantics></math></span></td></tr><tr><td>几何先验 token <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{geo}</annotation></semantics></math></span></td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>K</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbb{R}^{B\times N\times K\times d}</annotation></semantics></math></span></td></tr></tbody></table></div>
+<h4>GCA — 几何感知上下文聚合</h4>
+<p><strong>步骤 ①：L2 归一化（球面语义投影）</strong></p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mo>=</mo><mfrac><msubsup><mi>f</mi><mi>e</mi><mi>a</mi></msubsup><mrow><mi mathvariant="normal">∥</mi><msubsup><mi>f</mi><mi>e</mi><mi>a</mi></msubsup><msub><mi mathvariant="normal">∥</mi><mn>2</mn></msub><mo>+</mo><mi>ϵ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\hat{f}_e^a = \frac{f_e^a}{\|f_e^a\|_2 + \epsilon}</annotation></semantics></math></span>
+<p>沿特征维度 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> 做 L2 归一化，投影到单位超球面（<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mi mathvariant="normal">∥</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\|\hat{f}_e^a\|=1</annotation></semantics></math></span>）。这一步<strong>剥离不可控的原始幅值</strong>，只保留纯语义方向 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>cos</mi><mo>⁡</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\cos\theta</annotation></semantics></math></span>，后面再用几何先验注入正确幅值。</p>
+<p><strong>步骤 ②：几何查询 Cross-Attention</strong></p>
+<p>用归一化后的情感特征 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup></mrow><annotation encoding="application/x-tex">\hat{f}_e^a</annotation></semantics></math></span> 作 <strong>Query</strong>，几何先验 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{geo}</annotation></semantics></math></span> 作 <strong>Key/Value</strong>：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Q</mi><mo>=</mo><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><msub><mi>W</mi><mi>Q</mi></msub><mo separator="true">,</mo><mspace width="1em"></mspace><mi>K</mi><mo>=</mo><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub><msub><mi>W</mi><mi>K</mi></msub><mo separator="true">,</mo><mspace width="1em"></mspace><mi>V</mi><mo>=</mo><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub><msub><mi>W</mi><mi>V</mi></msub></mrow><annotation encoding="application/x-tex">Q = \hat{f}_e^a W_Q, \quad K = F_{geo} W_K, \quad V = F_{geo} W_V</annotation></semantics></math></span>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>C</mi><mi>e</mi></msub><mo>=</mo><mtext>Softmax</mtext><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi mathvariant="normal">⊤</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo fence="true">)</mo></mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">C_e = \text{Softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) V</annotation></semantics></math></span>
+<ul>
+<li>Query：<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><msub><mi>W</mi><mi>Q</mi></msub><mo>→</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>m</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\hat{f}_e^a W_Q \to \mathbb{R}^{B\times N\times m\times d}</annotation></semantics></math></span></li>
+<li>Key/Value：<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub><msub><mi>W</mi><mrow><mi>K</mi><mi mathvariant="normal">/</mi><mi>V</mi></mrow></msub><mo>→</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>K</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">F_{geo} W_{K/V} \to \mathbb{R}^{B\times N\times K\times d}</annotation></semantics></math></span></li>
+<li>输出：<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>e</mi></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>K</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">C_e \in \mathbb{R}^{B\times N\times K\times d}</annotation></semantics></math></span></li>
+</ul>
+<p>物理含义：语义特征「主动搜索并聚合」与之匹配的肌肉激活模式（下巴张开幅度、眉毛紧张度等），得到编码精确结构指令的几何感知上下文。</p>
+<h4>GAA — 几何仿射适配器</h4>
+<p><strong>步骤 ③：投影生成 scale 和 shift</strong></p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>γ</mi><mo separator="true">,</mo><mi>β</mi><mo>=</mo><mtext>Proj</mtext><mo stretchy="false">(</mo><msub><mi>C</mi><mi>e</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\gamma, \beta = \text{Proj}(C_e)</annotation></semantics></math></span>
+<ul>
+<li>输入 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>e</mi></msub><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>K</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">C_e \in \mathbb{R}^{B\times N\times K\times d}</annotation></semantics></math></span> → 输出 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo separator="true">,</mo><mi>β</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>B</mi><mo>×</mo><mi>N</mi><mo>×</mo><mi>m</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\gamma, \beta \in \mathbb{R}^{B\times N\times m\times d}</annotation></semantics></math></span>。</li>
+</ul>
+<p><strong>步骤 ④：仿射调制（核心）</strong></p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mover accent="true"><mi>F</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>γ</mi><mo stretchy="false">)</mo><mo>⊙</mo><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mo>+</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\hat{F}_e^a = (1 + \gamma) \odot \hat{f}_e^a + \beta</annotation></semantics></math></span>
+<p><strong>为什么能控制幅值？</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup></mrow><annotation encoding="application/x-tex">\hat{f}_e^a</annotation></semantics></math></span> 已归一化（幅值=1），所以 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover accent="true"><mi>F</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup></mrow><annotation encoding="application/x-tex">\hat{F}_e^a</annotation></semantics></math></span> 的<strong>方向</strong>仍由 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup></mrow><annotation encoding="application/x-tex">\hat{f}_e^a</annotation></semantics></math></span> 决定（语义不变），而<strong>幅值 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><msubsup><mover accent="true"><mi>F</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mi mathvariant="normal">∥</mi></mrow><annotation encoding="application/x-tex">\|\hat{F}_e^a\|</annotation></semantics></math></span> 由 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> 控制</strong>——<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> 来自几何先验 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mrow><mi>g</mi><mi>e</mi><mi>o</mi></mrow></msub></mrow><annotation encoding="application/x-tex">b_{geo}</annotation></semantics></math></span>，因此幅值被绑定到物理肌肉激活强度上。这就是「用显式几何重校准隐式幅值」的本质。</p>
+<blockquote>
+<p><strong>关键设计</strong>：GAA 最终投影层初始化为零 → 训练开始时 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mi>β</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\gamma=0,\beta=0</annotation></semantics></math></span>，即 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover accent="true"><mi>F</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mo>=</mo><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup></mrow><annotation encoding="application/x-tex">\hat{F}_e^a=\hat{f}_e^a</annotation></semantics></math></span>（恒等映射），保护 V-AEP 预训练好的语义流形不被破坏。</p>
+</blockquote>
+<p><strong>步骤 ⑤：方向一致性损失 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">L</mi><mrow><mi>d</mi><mi>c</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathcal{L}_{dcl}</annotation></semantics></math></span></strong></p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="script">L</mi><mrow><mi>d</mi><mi>c</mi><mi>l</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><msubsup><mover accent="true"><mi>f</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mo separator="true">,</mo><msubsup><mover accent="true"><mi>F</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathcal{L}_{dcl} = 1 - \cos(\hat{f}_e^a, \hat{F}_e^a)</annotation></semantics></math></span>
+<p>强制调制前后特征方向一致，确保结构强度信息<strong>只编码进幅值</strong>，不旋转特征向量导致语义漂移。消融显示去掉 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">L</mi><mrow><mi>d</mi><mi>c</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathcal{L}_{dcl}</annotation></semantics></math></span> 后情感准确率从 59.26% 暴跌至 32.85%。</p>
+<h4>输出：注入 Denoising U-Net</h4>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>o</mi><mi>t</mi><mi>e</mi></msubsup><mo>=</mo><mtext>Softmax</mtext><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mi>z</mi><mi>t</mi></msub><msub><mi>W</mi><mi>Q</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msubsup><mover accent="true"><mi>F</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><msub><mi>W</mi><mi>K</mi></msub><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><msqrt><mi>d</mi></msqrt></mfrac><mo fence="true">)</mo></mrow><mo stretchy="false">(</mo><msubsup><mover accent="true"><mi>F</mi><mo>^</mo></mover><mi>e</mi><mi>a</mi></msubsup><msub><mi>W</mi><mi>V</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">o_t^e = \text{Softmax}\!\left(\frac{(z_t W_Q)(\hat{F}_e^a W_K)^\top}{\sqrt{d}}\right)(\hat{F}_e^a W_V)</annotation></semantics></math></span>
+<p>唇部分 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>o</mi><mi>t</mi><mi>l</mi></msubsup></mrow><annotation encoding="application/x-tex">o_t^l</annotation></semantics></math></span> 走相同流程，两个条件特征逐元素相加，经投影后残差注入 U-Net 潜变量 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">z_t</annotation></semantics></math></span>。</p>
+<p><strong>完整维度链（表情分支）</strong>：</p>
+<pre><code class="language-text">f_e^a   ∈ ℝ^{B×N×m×d}     ← V-AEP 输出
+   │ L2 归一化（沿 d）
+   ▼
+f̂_e^a   ∈ ℝ^{B×N×m×d}     ← 球面投影，幅值=1
+   │ Cross-Attention（Q=f̂_e^a, KV=F_geo∈ℝ^{B×N×K×d}）
+   ▼
+C_e     ∈ ℝ^{B×N×K×d}     ← 几何感知上下文（K=45）
+   │ Proj → (γ, β)
+   ▼
+γ, β    ∈ ℝ^{B×N×m×d}     ← 仿射参数
+   │ F̂_e^a = (1+γ) ⊙ f̂_e^a + β
+   ▼
+F̂_e^a   ∈ ℝ^{B×N×m×d}     ← 幅值重校准特征
+   │ Cross-Attention（Q=z_t, KV=F̂_e^a）
+   ▼
+o_t^e   ∈ ℝ^{B×N×m×d}     ← 注入 U-Net 的条件特征
+</code></pre>
+<p><strong>推理时的连续控制</strong>：在情感语义方向不变的前提下，直接编辑 blendshape 系数（选取与目标情感最相关的前 10 个系数按比例缩放，加 0.15 安全边界）：</p>
+<pre><code class="language-text">编辑 b_geo → F_geo 变化 → C_e 变化 → γ 变化
+→ ‖F̂_e^a‖ 变化 → Cross-Attention 的 ‖K‖ 变化
+→ 注意力分数幅值分量变化 → 情感强度连续可控
+</code></pre>
+<h2 id="section-5">5. 三阶段训练策略</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>阶段</th><th>数据</th><th>目标</th></tr></thead><tbody><tr><td>一：骨架重建</td><td>HDTF</td><td>唇同步 + 视频重建</td></tr><tr><td>二：唇同步增强</td><td>HDTF + Lip Attention</td><td>强化音频→唇型映射</td></tr><tr><td>三：情感注入</td><td>MEAD</td><td>V-AEP + D-GPG + GEM</td></tr></tbody></table></div>
+<p><strong>Conflict-aware 训练</strong>：以概率 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>c</mi><mi>o</mi><mi>n</mi><mi>f</mi></mrow></msub><mo>=</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">p_{conf}=0.9</annotation></semantics></math></span> 故意构造参考帧与音频情感不匹配的训练对，迫使模型忽略参考帧静态情感、只响应音频情感信号。</p>
+<p><strong>GEM 联合损失</strong>：</p>
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="script">L</mi><mtext>GEM</mtext></msub><mo>=</mo><msub><mi mathvariant="script">L</mi><mtext>recon</mtext></msub><mo>+</mo><msub><mi>λ</mi><mn>1</mn></msub><msubsup><mi mathvariant="script">L</mi><mtext>SupCon</mtext><mtext>exp</mtext></msubsup><mo>+</mo><msub><mi>λ</mi><mn>2</mn></msub><msubsup><mi mathvariant="script">L</mi><mtext>SupCon</mtext><mtext>lip</mtext></msubsup><mo>+</mo><msub><mi>λ</mi><mn>3</mn></msub><msub><mi mathvariant="script">L</mi><mtext>align</mtext></msub><mo>+</mo><msub><mi>λ</mi><mn>4</mn></msub><msub><mi mathvariant="script">L</mi><mtext>D-GPG</mtext></msub><mo>+</mo><msub><mi>λ</mi><mn>5</mn></msub><msub><mi mathvariant="script">L</mi><mrow><mi>d</mi><mi>c</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathcal{L}_{\text{GEM}} = \mathcal{L}_{\text{recon}} + \lambda_1 \mathcal{L}_{\text{SupCon}}^{\text{exp}} + \lambda_2 \mathcal{L}_{\text{SupCon}}^{\text{lip}} + \lambda_3 \mathcal{L}_{\text{align}} + \lambda_4 \mathcal{L}_{\text{D-GPG}} + \lambda_5 \mathcal{L}_{dcl}</annotation></semantics></math></span>
+<p>其中 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mn>1</mn></msub><mo>=</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">\lambda_1=0.6</annotation></semantics></math></span>、<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mn>2</mn></msub><mo>=</mo><mn>0.4</mn></mrow><annotation encoding="application/x-tex">\lambda_2=0.4</annotation></semantics></math></span>。训练 300 epochs，AdamW，骨架 lr=1e-4、情感阶段 lr=1e-5，4×A6000。</p>
+<h2 id="section-6">6. 实验结果</h2>
+<p><strong>定量（MEAD + RAVDESS）</strong>：GemTalk 在情感准确率 <strong>Acc_emo 59.26%</strong> 领先第二名（49.44%）近 10 个百分点，FVD <strong>334.9</strong> 也比第二名低 28.4，兼顾情感表现力与视频质量。</p>
+<p><strong>消融关键发现</strong>：</p>
+<ul>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">L</mi><mrow><mi>d</mi><mi>c</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathcal{L}_{dcl}</annotation></semantics></math></span> 至关重要：去掉后 Acc_emo 从 59.26% 骤降至 32.85%；</li>
+<li>V-AEP 是情感主力：M1→M3，Acc_emo 从 17% 跃升至 52%；</li>
+<li>GEM 进一步提升：M4→M5⁺ 再提升约 5.6 pp，FVD 降低 23.2；</li>
+<li>LECM 协同有效：M3→M4 提升 1.7 pp。</li>
+</ul>
+<p><strong>效率</strong>：V-AEP + D-GPG 仅增加 0.78 GB 显存和 2.31 秒推理时间。</p>
+<h3>6.1 效果视频</h3>
+<p align="center">
+  <video src="/assets/images/content/gemtalk/video_long.mp4" width="75%" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/gemtalk/video_long.jpg" aria-label="视频 2: GemTalk 长视频情感生成的效果对比（参考图和音频情感相同时）"></video>
+  <br>
+  <span>视频 2: GemTalk 长视频情感生成的效果对比（参考图和音频情感相同时）</span>
+</p>
+<p align="center">
+  <video src="/assets/images/content/gemtalk/video2.mp4" width="75%" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/gemtalk/video2.jpg" aria-label="视频 3: GemTalk 在参考图和音频情感相反时的效果对比"></video>
+  <br>
+  <span>视频 3: GemTalk 在参考图和音频情感相反时的效果对比</span>
+</p>
+<p align="center">
+  <video src="/assets/images/content/gemtalk/emotion_driving_2.mp4" width="75%" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/gemtalk/emotion_driving_2.jpg" aria-label="视频 4: GemTalk 与其他情感驱动方法的对比"></video>
+  <br>
+  <span>视频 4: GemTalk 与其他情感驱动方法的对比</span>
+</p>
+<p align="center">
+  <video src="/assets/images/content/gemtalk/smooth1.mp4" width="75%" controls="" loop="" muted="" playsinline="" preload="none" poster="/assets/posters/gemtalk/smooth1.jpg" aria-label="视频 5: adaptive inter-frame smoothing 对人物视频抖动的去除效果"></video>
+  <br>
+  <span>视频 5: adaptive inter-frame smoothing 对人物视频抖动的去除效果</span>
+</p>
+<h2 id="section-7">7. 总结</h2>
+<p>GemTalk 用一条「从特征到几何、再反哺特征」的回调链路，解决了情感说话人脸生成的长期两难：</p>
+<ul>
+<li><strong>统一混合架构</strong>：首次无缝结合显式控制精度与隐式生成保真度；</li>
+<li><strong>彻底解耦唇型与微表情</strong>：把「张嘴说话」和「情感动态」做维度分离，克服情感平均化；</li>
+<li><strong>连续精细的强度控制</strong>：像物理旋钮一样，依据几何指标实现平滑连续的强度控制，全程不丢皮肤纹理。</li>
+</ul></div></section><footer><a data-site-link href="/#gemtalk"><span data-en="← Back to homepage entry">← 返回主页对应条目</span></a><a href="#article"><span data-en="Back to top">回到页首</span></a></footer></main></body></html>

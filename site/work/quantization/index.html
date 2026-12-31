@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diffusion Model Quantization: A Review · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io/work/quantization/"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>
+<body class="detail"><a class="skip" href="#article"><span data-en="Skip to article">跳到正文</span></a><main id="article" tabindex="-1"><nav><div class="jump"><a rel="home" href="/"><span data-en="Chenggong Hu · Home">胡成功 · 主页</span></a><a data-site-link href="/#publications"><span data-en="Papers">论文</span></a><a data-site-link href="/#experience"><span data-en="Experience">实习</span></a></div><button type="button" id="language" hidden lang="en">English</button></nav><header class="article-header"><p class="eyebrow"><span data-en="Paper">论文</span> <span aria-hidden="true"> / </span> Diffusion Model Quantization</p><h1>Diffusion Model Quantization: A Review</h1><p class="venue"><b data-en="Survey · Preprint · Under review at IJCV">综述 · 预印本 · IJCV 在审</b> <span data-en="Co-first author">共同第一作者</span></p><p class="authors"><span class="equal">Qian Zeng<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Mingli Song, Jie Song</p><div class="paper-links"><a href="https://arxiv.org/abs/2505.05215">arXiv</a><a href="https://arxiv.org/pdf/2505.05215">PDF</a><a href="https://github.com/TaylorJocelyn/Diffusion-Model-Quantization">Code</a></div></header><section><h2><span data-en="Overview">研究概览</span></h2><ul class="work-points">
+            <li><strong data-en="Motivation.">动机：</strong> <span data-en="Many quantization surveys focus on language models. For diffusion models, reduced precision affects a sequence of denoising steps, raising a different question: how much generation quality is retained?">已有量化综述多关注大语言模型。扩散模型要经历多步去噪，低精度计算最终能保留多少生成质量，是需要单独考察的问题。</span></li>
+            <li><strong data-en="Scope.">综述范围：</strong> <span data-en="We organize quantization methods for diffusion models. The review includes post-training quantization (PTQ) for diffusion transformers (DiTs): how to quantize an already-trained generator rather than train a low-precision model from scratch.">系统梳理扩散模型量化方法，其中一条主线是扩散 Transformer（DiT）的训练后量化（PTQ）：面对已有生成模型，如何在不从头训练的前提下降低计算精度。</span></li>
+            <li><strong data-en="My contribution.">个人贡献：</strong> <span data-en="I led the section on DiT post-training quantization, compared the design choices of representative methods and reproduced a subset of them. The accompanying repository is linked below.">我负责 DiT 训练后量化部分，逐项比较代表性方法的设计差异，并复现了其中部分工作。文末 Code 链接提供配套仓库。</span></li>
+          </ul></section><figure class="cover"><img src="/assets/images/content/dqr.jpg" alt="Diffusion Model Quantization" decoding="async"></figure><section class="archive"><h2><span data-en="Original report · Chinese">项目原文</span></h2><details class="toc"><summary><span data-en="Contents (Chinese)">文章目录</span></summary><div lang="zh-CN"><a href="#section-1">1. 概述</a><a href="#section-2">2. 动机与解决的问题</a><a href="#section-3">3. 核心内容</a><a href="#section-4">4. 创新性贡献</a><a href="#section-5">5. 总结</a></div></details><div class="prose" lang="zh-CN"><blockquote>
+<p>一篇关于扩散模型量化（Diffusion Model Quantization）方向的全面综述，系统化梳理了从 U-Net 到 DiT 架构的底层量化困境，并从视觉伪影与去噪轨迹偏移双重视角开创性地剖析了量化误差，构建了该领域首个统一基准与开源平台（详情可点击上面的Arxiv标志查看论文，点击上面的Github标志访问项目主页）。</p>
+</blockquote>
+<h2 id="section-1">1. 概述</h2>
+<p>当前大型文本到图像（Text-to-Image）扩散模型虽在生成任务上取得了空前成功，但其庞大的算力与内存开销严重阻碍了在资源受限的边缘设备上的部署。**模型量化（Model Quantization）**已成为兼顾压缩与加速的核心技术。本篇综述通过全面汇总该领域的最新研究与前沿进展，系统填平了由于大模型快速更迭导致的理论盲区与度量标准碎片化的鸿沟。</p>
+<p align="center">
+  <img src="/assets/images/content/quantization/class_type.jpg" alt="SLDDM-TPG Model Architecture" width="90%" loading="lazy" decoding="async">
+  <br>
+  <span>图 1: 扩散模型量化工作的分类概述</span>
+</p>
+<h2 id="section-2">2. 动机与解决的问题</h2>
+<ul>
+<li><strong>网络架构更替带来的新挑战</strong>：自 U-Net 演进到极具潜力的扩散 Transformer (DiT) 架构，不同网络特性的内部特征分布截然不同，粗暴套用传统视觉网络的量化策略极易导致精度崩溃。</li>
+<li><strong>马尔可夫去噪引起误差级联</strong>：扩散生成的本质是多步迭代去噪，在单步中极其微小的量化截断误差会在漫长的长轨迹推理中被指数级放大（Error Accumulation），导致极其恶劣的图像退化。</li>
+<li><strong>缺乏统一的测评基准</strong>：当前业界各类后训练量化 (PTQ) 及量化感知训练 (QAT) 方案层出不穷，但彼此的评估环境大相径庭，难以进行硬核的有效性确认与瓶颈对比。</li>
+</ul>
+<h2 id="section-3">3. 核心内容</h2>
+<p>针对上述挑战，本文构筑了完整的扩散量化研究全景图：</p>
+<ul>
+<li><strong>全面分类法溯源 (Taxonomy)</strong>：对最前沿的模型量化策略进行详尽分类和对比，深度探讨了这些方案背后的设计机制与数学原理。</li>
+<li><strong>定性深度解析 (Qualitative Analysis)</strong>：开创性地将量化引发的负面效应分别细化为<strong>视觉伪影验证（Visual Analysis）<strong>与</strong>去噪轨迹偏移考察（Trajectory Examination）</strong>，详细揭示了精度灾难是在哪些时间步和特征层发生变异的。</li>
+<li><strong>定量公平评估 (Quantitative Benchmarking)</strong>：基于业内公认的标准数据集建立公平的 Benchmark 平台，在相同的约束环境下严格运行各主流算法以提供具备指导意义的公允排名。</li>
+</ul>
+<p align="center">
+  <img src="/assets/images/content/quantization/method.jpg" alt="SLDDM-TPG Model Architecture" width="90%" loading="lazy" decoding="async">
+  <br>
+  <span>图 2: 扩散模型量化工作每个工作的highlight和支持的量化bitwidth</span>
+</p>
+<h2 id="section-4">4. 创新性贡献</h2>
+<ol>
+<li><strong>架构全覆盖</strong>：率先同时总结了服务于传统 U-Net 与现代 DiT 架构的扩散模型量化原理，以及它们各自对应的部署陷阱。</li>
+<li><strong>多维解析视角</strong>：突破性地不仅看重 FID、IS 分数等最终维度结果，更从微观的时间步“轨迹漂移”深入揭示了量化过程背后的失败机理。</li>
+<li><strong>推进行业开放协作</strong>：全面开源了该领域一整套成体系的文献大纲库、算法实现代码与统一基准运行结果，大幅降低了后来研究者的跟进壁垒。</li>
+</ol>
+<p align="center">
+  <img src="/assets/images/content/quantization/edge.jpg" alt="SLDDM-TPG Model Architecture" width="90%" loading="lazy" decoding="async">
+  <br>
+  <span>图 3: 在 ImageNet 256×256 数据集上，使用 PTQ4DM [40]、Q-Diffusion、EDA-DM、QNCD、PTQD、D2-DPM、TFMQ-DM、EfficientDM 和 QuEST 对全精度 LDM-4 及其量化版本进行边缘检测结果的视觉比较</span>
+</p>
+<h2 id="section-5">5. 总结</h2>
+<p>作为极具学术及工程指导意义的先锋综述，本文通过系统的分类脉络、深层定性机理解释与广泛的定量基准比对，给出了生成式大扩散模型平民化落地的清晰路线图。它不仅精准阐明了因量化导致生成失效的根源法则，更为后续攻克轻量化终端模型指明了可靠的突破策略。</p></div></section><footer><a data-site-link href="/#quantization"><span data-en="← Back to homepage entry">← 返回主页对应条目</span></a><a href="#article"><span data-en="Back to top">回到页首</span></a></footer></main></body></html>

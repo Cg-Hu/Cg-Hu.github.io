@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HuggingR4: A Progressive Reasoning Framework for Discovering Optimal Model Companions · Chenggong Hu</title><link rel="canonical" href="https://cg-hu.github.io/work/huggingr4/"><link rel="icon" href="/icons/菠萝.svg" type="image/svg+xml"><link rel="stylesheet" href="/profile.css"><link rel="stylesheet" href="/work/detail.css"><script src="/profile.js" defer></script></head>
+<body class="detail"><a class="skip" href="#article"><span data-en="Skip to article">跳到正文</span></a><main id="article" tabindex="-1"><nav><div class="jump"><a rel="home" href="/"><span data-en="Chenggong Hu · Home">胡成功 · 主页</span></a><a data-site-link href="/#publications"><span data-en="Papers">论文</span></a><a data-site-link href="/#experience"><span data-en="Experience">实习</span></a></div><button type="button" id="language" hidden lang="en">English</button></nav><header class="article-header"><p class="eyebrow"><span data-en="Paper">论文</span> <span aria-hidden="true"> / </span> HuggingR⁴</p><h1>HuggingR4: A Progressive Reasoning Framework for Discovering Optimal Model Companions</h1><p class="venue">EMNLP 2026 · Oral <span data-en="Co-first author">共同第一作者</span></p><p class="authors"><span class="equal">Shaoyin Ma<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Huiqiong Wang, Li Sun, Mingli Song, Jie Song</p><div class="paper-links"><a href="https://arxiv.org/abs/2511.18715">arXiv</a><a href="https://arxiv.org/pdf/2511.18715">PDF</a></div></header><section><h2><span data-en="Overview">研究概览</span></h2><ul class="work-points">
+            <li><strong data-en="Motivation.">动机：</strong> <span data-en="A model card can match the words in a query without offering the capability the user needs. The task is to select a usable tool from a large model hub, not simply to retrieve a relevant description.">在 Hugging Face 上，模型说明与查询相关，并不意味着模型能完成用户的任务。选型需要验证候选模型的能力，而不只是找到描述最相似的模型卡。</span></li>
+            <li><strong data-en="Method.">方法：</strong> <span data-en="Dual-stream retrieval proposes candidates. Across reasoning rounds, the system refines the requirements, narrows the pool and backtracks when a choice fails. A sliding context window limits token use as the hub grows.">双流检索先给出候选，再通过多轮推理细化任务约束、逐步缩小范围；选型失败时回溯先前的判断。用滑动窗口保留当前轮需要的信息，控制上下文开销。</span></li>
+            <li><strong data-en="Results.">结果：</strong> <span data-en="In evaluations across multiple LLMs, workability reached 92.03% and reasonability 82.46%. Token consumption was 14.5% of the baseline’s.">在多种大语言模型上评测，选型可用性（workability）达到 92.03%，合理性（reasonability）达到 82.46%；消耗的 token 仅为基线的 14.5%。</span></li>
+          </ul></section><figure class="cover"><img src="/assets/images/content/huggingR4.jpg" alt="HuggingR⁴" decoding="async"></figure><section class="archive"><h2><span data-en="Original report · Chinese">项目原文</span></h2><details class="toc"><summary><span data-en="Contents (Chinese)">文章目录</span></summary><div lang="zh-CN"><a href="#section-1">1. 概述</a><a href="#section-2">2. 数据基石：从 HuggingFace 原始页面到向量库</a><a href="#section-3">3. 方法总览：三阶段渐进式推理</a><a href="#section-4">4. Stage I：推理检索——从百万模型池里粗筛</a><a href="#section-5">5. Stage II：精化——用完整卡做细粒度对比</a><a href="#section-6">6. Stage III：反思——零信任审计</a><a href="#section-7">7. 指标计算：Workability 与 Reasonability</a><a href="#section-8">8. 完整数据流向</a><a href="#section-9">9. 创新贡献</a><a href="#section-10">10. 总结</a></div></details><div class="prose" lang="zh-CN"><blockquote>
+<p>HuggingR4 是一个全新的模型自动化发掘框架，它能根据用户模糊的自然语言需求，从 HuggingFace 网站数以百万计的仓库中通过多步逻辑推理检索筛选出最适合解决对应任务的模型工具，极大地延伸了 LLM Agent 的能力边界（详情可点击上面的 Arxiv 标志查看论文）。
+<img src="/assets/images/content/huggingr4/huggingr4.png" alt="HuggingR4 框架总览" loading="lazy" decoding="async"></p>
+</blockquote>
+<h2 id="section-1">1. 概述</h2>
+<p>在 Model Context Protocol (MCP) 等协议的推动下，赋予大语言模型（LLM）调用外部模型来解决复杂视觉/多模态任务已成为主流。但在拥有 <strong>250 万</strong>开源模型的 HuggingFace 生态中，直接进行规模化精准选择犹如大海捞针。</p>
+<p>HuggingR4 首次把「模型选择」重构为「<strong>渐进式迭代推理过程（Progressive Reasoning）</strong>」：通过 <strong>推理（Reasoning）→ 检索（Retrieval）→ 精化（Refinement）→ 反思（Reflection）</strong> 四个阶段（即 R⁴）的有机协同，解决了复杂元数据下长文本调用的匹配迷局。其核心思想是——<strong>不要一次把海量模型描述全塞进 prompt，而是像人一样「先粗筛、再细比、最后复核」，逐步收敛到最优模型。</strong></p>
+<h2 id="section-2">2. 数据基石：从 HuggingFace 原始页面到向量库</h2>
+<p>要在大规模模型库上做检索，第一步是把「五花八门的模型页面」变成「可检索的结构化数据」。HuggingFace 上每个模型页面的信息天然分布在三处。</p>
+<h3>2.1 三层信息结构：C(m_i) = ⟨A_base, A_struct, T_desc⟩</h3>
+<p><strong>第一层 A_base —— 平台自动统计</strong></p>
+<p>这些不需要上传者填写，平台后台自动计算维护：</p>
+<ul>
+<li><code>downloads</code>：累计下载量（如 45,230）</li>
+<li><code>likes</code>：社区点赞数</li>
+<li><code>author</code>：上传者/组织名称</li>
+<li><code>created_at</code> / <code>last_modified</code>：创建与最后修改时间</li>
+<li><code>model_id</code>：仓库唯一标识</li>
+</ul>
+<p><strong>第二层 A_struct —— 上传者填写的结构化标签</strong></p>
+<p>写在 README.md 头部的 YAML frontmatter 里：</p>
+<ul>
+<li><code>language</code>：支持语言（如 <code>[zh, en]</code>）</li>
+<li><code>license</code>：许可证（如 <code>mit</code>）</li>
+<li><code>task_categories</code>：任务类别（如 <code>text-classification</code>）</li>
+<li><code>tags</code>：自定义标签（如 <code>["bert", "sentiment", "chinese"]</code>）</li>
+<li><code>pipeline_tag</code>：流水线标签</li>
+<li><code>datasets</code> / <code>metrics</code>：训练数据集与评估指标</li>
+</ul>
+<blockquote>
+<p><strong>关键痛点</strong>：大量模型这些字段严重缺失——很多模型卡只填了个名字，<code>language</code> 留空、<code>task_categories</code> 没写、<code>tags</code> 只有一两个甚至没有。</p>
+</blockquote>
+<p><strong>第三层 T_desc —— 非结构化描述正文（README.md 主体）</strong></p>
+<p>frontmatter 下面自由格式的 Markdown，通常是最关键的技术信息来源：</p>
+<ul>
+<li>模型架构描述（backbone、层数、参数量）</li>
+<li>训练数据详情（数据集、规模、领域）</li>
+<li>评估结果（各项指标数值）</li>
+<li>使用方法与代码示例</li>
+<li>已知限制与适用场景</li>
+</ul>
+<h3>2.2 语义蒸馏 Ψ：C(m_i) → C̃(m_i)</h3>
+<p>由于原始页面信息既冗余又稀疏（该有的字段缺失、不该有的套话一堆），HuggingR4 用 LLM 对三层结构做<strong>语义蒸馏</strong>，产出高密度、干净的蒸馏版：</p>
+<ul>
+<li><strong>清除无信息内容</strong>：URL、冗余引用、模板化套话、代码示例中的 <code>import</code> 语句等；</li>
+<li><strong>提炼关键技术规格</strong>：从 <code>T_desc</code> 正文里抽取出架构、训练数据、指标；</li>
+<li><strong>补全缺失字段</strong>（关键能力）：比如 <code>task_categories</code> 没填，但正文写了 "sentiment classification"，蒸馏时就推断补全为 <code>sentiment-analysis</code>。</li>
+</ul>
+<p>蒸馏后得到的 C̃(m_i) 是一段<strong>以「模型能做什么」为核心线索</strong>的紧凑技术画像，长度远小于原始 README（通常几百 token），但信息密度极高。最后，对这段文本用 embedding 模型（如 <code>text-embedding-3-large</code>）编码成向量，存入向量数据库，<code>A_struct</code> 字段则单独存入元数据库——离线预处理完成。</p>
+<h2 id="section-3">3. 方法总览：三阶段渐进式推理</h2>
+<p>在线推理是一个「粗筛 → 细比 → 复核」的闭环：</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-scroll" tabindex="0"><table><thead><tr><th>阶段</th><th>输入</th><th>核心动作</th><th>输出</th></tr></thead><tbody><tr><td><strong>Stage I 推理检索</strong></td><td>用户查询 q + 向量库 + A_struct</td><td>意图分解 + 双流检索 + 评分排序</td><td>M_reason（≤5 个）</td></tr><tr><td><strong>Stage II 精化</strong></td><td>M_reason + 完整模型卡</td><td>多维对比评估</td><td>M_refine（≤3 个）</td></tr><tr><td><strong>Stage III 反思</strong></td><td>q + M_refine 完整卡</td><td>零信任审计 + 滑动窗口</td><td>最终推荐 M*</td></tr></tbody></table></div>
+<h2 id="section-4">4. Stage I：推理检索——从百万模型池里粗筛</h2>
+<h3>4.1 步骤 1：意图分解</h3>
+<p>LLM 推理智能体 <code>F_reason</code> 根据用户查询 q、历史推理轨迹 <code>H_{t-1}</code>（第 t 轮迭代时）、任务类别 c，生成搜索描述 <code>s^t</code>，做三件事：</p>
+<ul>
+<li><strong>功能分解</strong>：把「英汉互译、口语」转成技术约束（「双向翻译」「低延迟」「对话场景」）；</li>
+<li><strong>词汇映射</strong>：弥合用户语言和技术术语的鸿沟（「互译」→ "bidirectional translation"，「口语」→ "conversational"）；</li>
+<li><strong>策略选择</strong>：决定用语义检索还是元数据约束检索。</li>
+</ul>
+<h3>4.2 步骤 2：多查询增强</h3>
+<p>生成 K=4 个语义多样的查询变体，拼接成复合查询：</p>
+<pre><code class="language-text">s*_t = s_t^(1) ⊕ s_t^(2) ⊕ s_t^(3) ⊕ s_t^(4)
+
+  s_t^(1): "Chinese-English bidirectional translation model"
+  s_t^(2): "spoken language translation conversational"
+  s_t^(3): "oral dialogue translation Chinese English"
+  s_t^(4): "real-time speech-to-text translation model"
+</code></pre>
+<p>为什么需要多个变体？单个查询可能因为词汇差异漏掉相关模型，多变体拼接能显著增大召回率。</p>
+<h3>4.3 步骤 3：双流检索</h3>
+<ul>
+<li><strong>语义流</strong>：用复合查询 <code>s*_t</code> 的向量，对向量库做余弦相似度匹配，返回 Top-k 语义相关候选；</li>
+<li><strong>元数据流</strong>：用 LLM 从用户意图提取结构化约束 <code>A_struct_user</code>，对 <code>A_struct</code> 字段做精确过滤：</li>
+</ul>
+<pre><code class="language-text">WHERE language IN ('zh', 'en')
+  AND task_categories IN ('translation')
+</code></pre>
+<p>两个流的结果汇入<strong>同一个候选池</strong>（不是各取交集，而是合并后统一处理）。</p>
+<h3>4.4 步骤 4：统一评分排序</h3>
+<ul>
+<li>优先选两个流中<strong>重复出现</strong>的候选；</li>
+<li>若重复候选不足 5 个，则合并两流结果，按概率从高到低补齐到 5 个。</li>
+</ul>
+<p><strong>Stage I 输出</strong>：候选集 M_reason（≤ 5 个模型）。</p>
+<h2 id="section-5">5. Stage II：精化——用完整卡做细粒度对比</h2>
+<p>这一步把候选缩到阈值后，引入<strong>对比评估</strong>。LLM 逐个读取 M_reason 中每个候选模型的<strong>完整模型卡 C(m_i)</strong>（注意：不是蒸馏版，而是原始三层信息全部拉出来），从多维交叉比较：</p>
+<pre><code class="language-text">- 任务匹配：模型实际做的任务和用户需求一致吗？
+- 语言覆盖：支持的语言组合是否满足？
+- 输入输出格式：文本还是语音？格式兼容吗？
+- 性能指标：F1/BLEU 在同领域表现如何？
+- 模型大小/延迟：是否适合部署场景？
+- 训练数据：是否在相关领域数据上训练过？
+</code></pre>
+<blockquote>
+<p>为什么这里用完整卡而不是蒸馏版？因为蒸馏版在压缩中丢失了部分细节，而精化阶段需要看完整技术规格做精细对比。但只看 ≤5 个模型的完整卡，token 消耗完全可控。</p>
+</blockquote>
+<p><strong>Stage II 输出</strong>：精化候选集 M_refine（≤ 3 个模型）。</p>
+<h2 id="section-6">6. Stage III：反思——零信任审计</h2>
+<p>这是 HuggingR4 最具特色、也是消融实验中贡献最大的阶段。</p>
+<p>LLM 对 M_refine 做「<strong>零信任</strong>」审计——假设当前选择可能是错的，重新验证它是否真的满足用户需求。审计直接对应评测的两个维度：</p>
+<p><strong>Workability（可用性）三条标准，全满足才算通过</strong>：</p>
+<ul>
+<li>✓ 任务类型匹配（翻译 vs 分类？）</li>
+<li>✓ 输入输出格式兼容</li>
+<li>✓ 能在 HuggingFace 上直接执行</li>
+</ul>
+<p><strong>Reasonability（合理性）标准</strong>：</p>
+<ul>
+<li>✓ 在领域相关数据集上训练过</li>
+<li>✓ 性能达 top-5 水平</li>
+</ul>
+<p>审计结果分两种情况：</p>
+<ul>
+<li><strong>情况 A — 通过</strong>：输出最终推荐 M*，流程结束；</li>
+<li><strong>情况 B — 不通过</strong>：LLM 判断 M_refine 不满足需求（比如模型只支持 zh→en 单向翻译，但用户要双向互译）。此时触发<strong>滑动窗口</strong>：冻结并丢弃当前这批候选，滑动到向量库排名第 6–10 的下一批，回到 Stage I 重新走「检索 → 精化 → 反思」完整流程。</li>
+</ul>
+<blockquote>
+<p>消融实验显示，<strong>去掉 Self-Reflection 后 Workability 掉 6.70%</strong>，是所有模块中降幅最大的，说明反思阶段对最终可用性贡献最大。</p>
+</blockquote>
+<p><strong>Stage III 输出</strong>：最终推荐 M*（或滑动窗口回退重试）。</p>
+<h2 id="section-7">7. 指标计算：Workability 与 Reasonability</h2>
+<h3>7.1 Workability（可用性）—— 三条件全满足才得 1</h3>
+<p>这是「选出的模型能不能真的用」的硬性门槛，三条必须<strong>同时</strong>满足：</p>
+<ol>
+<li><strong>任务类型匹配</strong>：用户要情感分析，模型必须是 <code>text-classification</code>/<code>sentiment-analysis</code>，不能是 translation；</li>
+<li><strong>输入输出格式兼容</strong>：要处理文本输入，模型不能是纯图像输入；要输出分类标签，模型不能只输出 embedding；</li>
+<li><strong>可在 HuggingFace 直接执行</strong>：有可用推理 pipeline，不是空壳或已删除仓库。</li>
+</ol>
+<p>三条全满足计 1，任一不满足计 0。论文统计，平均每个请求有 <strong>8.3</strong> 个可用模型。</p>
+<blockquote>
+<p>Workability% = 满足条件的请求数 / 总请求数 × 100%。HuggingR4 的 <strong>92.03%</strong> 意味着 14,399 条请求中约 92% 选出的模型通过了三条审核。</p>
+</blockquote>
+<h3>7.2 Reasonability（合理性）—— 更高门槛</h3>
+<p>在「能用」之上，再检查「选的是不是真的好」：</p>
+<ol>
+<li><strong>在领域相关数据集上训练过</strong>：训练数据覆盖用户请求领域；</li>
+<li><strong>性能达 top-5 水平</strong>：在同类别模型性能排名中进入前 5。</li>
+</ol>
+<p>平均每个请求只有 <strong>2.1</strong> 个模型满足合理性——远少于 8.3 个可用模型，说明它是明显更高的门槛。HuggingR4 的 <strong>82.46%</strong> 意味着约 82% 的请求选出的模型不仅可用，且在领域相关性和性能上都是最优。</p>
+<h3>7.3 两者的递进关系</h3>
+<p>两者是<strong>递进包含关系</strong>：<code>Workability ⊃ Reasonability</code>。模型必须先过 Workability 三条硬门槛，才有资格被评估 Reasonability。Workability 衡量「选对类型」，Reasonability 衡量「选对类型里最好的那个」。</p>
+<p>这也解释了为什么 HuggingGPT 的 Workability（65.52%）和 Reasonability（49.21%）都远低于 HuggingR4——前者经常选错模型类型（Workability 低），即使选对了类型也往往不是性能最优（Reasonability 更低）。</p>
+<h2 id="section-8">8. 完整数据流向</h2>
+<pre><code class="language-text">离线预处理（一次性）:
+  HuggingFace 原始页面
+    → A_base (平台自动) + A_struct (上传者填) + T_desc (README正文)
+    → LLM 语义蒸馏 Ψ → 蒸馏版 C̃(m_i)
+    → embedding 模型 → 向量 → 存入向量库
+    → A_struct 字段 → 存入元数据库
+
+在线推理:
+
+  用户查询 q
+       │
+       ▼
+  ┌─────────────────────────────────────┐
+  │ Stage I: 推理 + 双流检索             │
+  │ 吃: q + 向量库 + A_struct            │
+  │  LLM意图分解 → 4个查询变体           │
+  │       ├── 语义流: 向量余弦匹配       │
+  │       └── 元数据流: A_struct过滤     │
+  │       ▼                             │
+  │  合并候选池 → 评分排序 → Top-5      │
+  │  输出: M_reason (≤5个)              │
+  └──────────┬──────────────────────────┘
+             ▼
+  ┌─────────────────────────────────────┐
+  │ Stage II: 精化                       │
+  │ 吃: M_reason + 完整模型卡 C(m_i)     │
+  │  LLM读取5个完整卡 → 多维对比评估     │
+  │  输出: M_refine (≤3个)              │
+  └──────────┬──────────────────────────┘
+             ▼
+  ┌─────────────────────────────────────┐
+  │ Stage III: 反思                      │
+  │ 吃: q + M_refine完整卡               │
+  │  LLM零信任审计:                      │
+  │    通过 → 输出 M*                   │
+  │    不通过 → 滑动窗口回退 Stage I     │
+  └─────────────────────────────────────┘
+</code></pre>
+<h2 id="section-9">9. 创新贡献</h2>
+<ol>
+<li><strong>模型生态调用范式革新</strong>：破除了将工具调用局限于「固定小规模 API 集合」的刻板印象，首次在**百万级规模（Repository-scale）**的开放生态中实现高成功率模型自动筛选；</li>
+<li><strong>构建超大规模验证基准</strong>：人工筹建高达 <strong>14,399 项</strong>用户查询、覆盖 <strong>37 种</strong>复杂任务类别的基准测试；</li>
+<li><strong>大幅碾压现有 SOTA</strong>：所选模型的可执行性（Workability）与合理性（Reasonability）分别达 <strong>92.03%</strong> 与 <strong>82.46%</strong>，断层领先最强基线，且所耗 Token <strong>暴降 6.9 倍</strong>。</li>
+</ol>
+<h2 id="section-10">10. 总结</h2>
+<p>HuggingR4 为构建真正「无所不能」的复合型 AI 智能体打下重磅基石。它把复杂的选型困境拆解为仿生学「<strong>思考 → 检索 → 再思考</strong>」的推理闭环：</p>
+<ul>
+<li><strong>数据层</strong>：三层信息归类 + 语义蒸馏，把杂乱模型页变成高密度可检索向量；</li>
+<li><strong>推理层</strong>：三阶段渐进式推理，先粗筛、再细比、最后零信任复核；</li>
+<li><strong>反馈层</strong>：滑动窗口回退机制，审计不通过时自动扩大检索范围重试。</li>
+</ul>
+<p>这让 LLM 能以极低算力成本，在去中心化社区中自适应地找到并「雇佣」最完美的外置专家小模型，加速走向无边界化的大模型应用未来。</p></div></section><footer><a data-site-link href="/#huggingr4"><span data-en="← Back to homepage entry">← 返回主页对应条目</span></a><a href="#article"><span data-en="Back to top">回到页首</span></a></footer></main></body></html>

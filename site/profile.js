@@ -15,6 +15,12 @@ const translations = Array.from(document.querySelectorAll('[data-en]'), element 
 function setLanguage(english) {
   document.documentElement.lang = english ? 'en' : 'zh-CN';
   home.href = english ? '/?lang=en' : '/';
+  for (const link of document.querySelectorAll('a[data-site-link]')) {
+    const url = new URL(link.href);
+    if (english) url.searchParams.set('lang', 'en');
+    else url.searchParams.delete('lang');
+    link.href = url.pathname + url.search + url.hash;
+  }
   for (const {element, zh, en} of translations) element.textContent = english ? en : zh;
   button.textContent = english ? '中文' : 'English';
   button.lang = english ? 'zh-CN' : 'en';

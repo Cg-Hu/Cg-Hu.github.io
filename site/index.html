@@ -129,6 +129,7 @@
           <p data-en="How can a physical robot reproduce a smile from a 2D video of a digital human? I study how to recover a time-varying 3D representation of the facial motion, then map it to control signals for the robot’s face. The goal is for the physical face to reproduce the expression’s timing and intensity, not just to render it on screen.">怎样让真实机器人的脸复现二维数字人视频中的一个微笑？我研究如何把视频中的面部运动还原为随时间变化的三维表征，再把它映射为机器人面部的控制信号。目标不只是渲染一张会动的脸，而是让实体机器人按视频中的时序和幅度做出相应的表情。</p>
         </li>
       </ul>
+      <p class="paper-links"><a data-site-link href="/work/video-benchmark/" data-en="Benchmark: six audio–video generators on a single H20 →">实测记录：六种音视频生成模型在单卡 H20 上的表现 →</a></p>
     </section>
 
     <section id="publications">
@@ -136,7 +137,7 @@
       <article id="gemtalk" class="publication">
         <img src="./assets/expression.svg" alt="" width="184" height="110">
         <div><p class="venue">ACM MM 2026 <span data-en="First author">第一作者</span></p>
-          <h3><a href="https://arxiv.org/abs/2608.00663">Geometry-guided Emotion Modulation for Controllable and Photorealistic Emotional Talking Face Generation</a></h3>
+          <h3><a data-site-link href="/work/gemtalk/">Geometry-guided Emotion Modulation for Controllable and Photorealistic Emotional Talking Face Generation</a></h3>
           <p class="authors"><b>Chenggong Hu</b>, Shaoyin Ma, Yi Wang, Li Sun, Mingli Song, Jie Song</p>
           <ul class="work-points">
             <li><strong data-en="Motivation.">动机：</strong> <span data-en="The same line can be spoken with a faint smile or a broad grin. Implicit facial features preserve texture but offer no direct control over intensity; geometry alone is easier to edit but can lose texture and identity.">同一句台词可以带着微笑，也可以笑得很开。隐式面部特征能保留纹理，却很难单独调节笑容的强度；只用显式几何驱动，又容易损失面部细节和人物特征。</span></li>
@@ -149,7 +150,7 @@
       <article id="slddm" class="publication">
         <img src="./assets/textile.svg" alt="" width="184" height="110" loading="lazy">
         <div><p class="venue">AAAI 2026 <span data-en="First author">第一作者</span></p>
-          <h3><a href="https://arxiv.org/abs/2603.16747">Semi-supervised Latent Disentangled Diffusion Model for Textile Pattern Generation</a></h3>
+          <h3><a data-site-link href="/work/slddm/">Semi-supervised Latent Disentangled Diffusion Model for Textile Pattern Generation</a></h3>
           <p class="authors"><b>Chenggong Hu</b>, Yi Wang, Mengqi Xue, Haofei Zhang, Jie Song, Li Sun</p>
           <ul class="work-points">
             <li><strong data-en="Motivation.">动机：</strong> <span data-en="In a garment photograph, folds bend the printed motif and shadows can look like part of the design. Supervised reconstruction also requires the original flat design, which is unavailable for many photos.">从实拍衣物还原平面设计稿时，褶皱会扭曲花纹，阴影也容易被当成印花。只用配对数据训练，还会舍弃大量找不到原始设计稿的服装照片。</span></li>
@@ -162,7 +163,7 @@
       <article id="huggingr4" class="publication">
         <img src="./assets/retrieval.svg" alt="" width="184" height="110" loading="lazy">
         <div><p class="venue">EMNLP 2026 · Oral <span data-en="Co-first author">共同第一作者</span></p>
-          <h3><a href="https://arxiv.org/abs/2511.18715">HuggingR⁴: A Progressive Reasoning Framework for Discovering Optimal Model Companions</a></h3>
+          <h3><a data-site-link href="/work/huggingr4/">HuggingR⁴: A Progressive Reasoning Framework for Discovering Optimal Model Companions</a></h3>
           <p class="authors"><span class="equal">Shaoyin Ma<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Huiqiong Wang, Li Sun, Mingli Song, Jie Song</p>
           <ul class="work-points">
             <li><strong data-en="Motivation.">动机：</strong> <span data-en="A model card can match the words in a query without offering the capability the user needs. The task is to select a usable tool from a large model hub, not simply to retrieve a relevant description.">在 Hugging Face 上，模型说明与查询相关，并不意味着模型能完成用户的任务。选型需要验证候选模型的能力，而不只是找到描述最相似的模型卡。</span></li>
@@ -175,7 +176,7 @@
       <article id="quantization" class="publication">
         <img src="./assets/quantization.svg" alt="" width="184" height="110" loading="lazy">
         <div><p class="venue"><b data-en="Survey · Preprint · Under review at IJCV">综述 · 预印本 · IJCV 在审</b> <span data-en="Co-first author">共同第一作者</span></p>
-          <h3><a href="https://arxiv.org/abs/2505.05215">Diffusion Model Quantization: A Review</a></h3>
+          <h3><a data-site-link href="/work/quantization/">Diffusion Model Quantization: A Review</a></h3>
           <p class="authors"><span class="equal">Qian Zeng<sup>*</sup></span>, <b class="equal">Chenggong Hu<sup>*</sup></b>, Mingli Song, Jie Song</p>
           <ul class="work-points">
             <li><strong data-en="Motivation.">动机：</strong> <span data-en="Many quantization surveys focus on language models. For diffusion models, reduced precision affects a sequence of denoising steps, raising a different question: how much generation quality is retained?">已有量化综述多关注大语言模型。扩散模型要经历多步去噪，低精度计算最终能保留多少生成质量，是需要单独考察的问题。</span></li>
@@ -185,13 +186,14 @@
           <div class="paper-links"><a href="https://arxiv.org/abs/2505.05215">arXiv</a><a href="https://arxiv.org/pdf/2505.05215">PDF</a><a href="https://github.com/TaylorJocelyn/Diffusion-Model-Quantization">Code</a></div>
         </div>
       </article>
+      <p class="paper-links"><span data-en="More papers:">更多论文：</span><a data-site-link href="/work/editmod/">EditMod</a><a data-site-link href="/work/mcpo/">MCPO</a></p>
     </section>
 
     <section id="experience">
       <h2 data-en="Industry experience">实习经历</h2>
       <article class="record" id="tencent">
         <img src="./assets/tencent.webp" alt="">
-        <div><h3 data-en="Tencent · QQ GY-Lab">腾讯 · QQ 影像中心（QQ GY-Lab）</h3><time data-en="Jun 2026 – Present">2026.06 至今</time></div>
+        <div><h3><a data-site-link href="/work/tencent/" data-en="Tencent · QQ GY-Lab">腾讯 · QQ 影像中心（QQ GY-Lab）</a></h3><time data-en="Jun 2026 – Present">2026.06 至今</time></div>
         <ul class="work-points">
           <li><strong data-en="From clips to a live stream.">项目动机：</strong> <span data-en="The original bidirectional generator produced roughly ten-second clips in one pass. For a live avatar, the next chunk must depend on the video already played and the latest instruction, without knowing future frames.">原有双向模型一次生成约十秒的片段。实时数字人不能等整段视频生成再播放：它必须根据已经播出的画面和用户刚给的指令，继续生成下一段。</span></li>
           <li><strong data-en="Training and distillation.">流式训练与蒸馏：</strong> <span data-en="Starting from LTX-2.3, I trained with block-causal teacher forcing, added diffusion forcing, then moved to Self Replay Forcing so the student learned from its own generated history. DMD and a perceptual loss reduced sampling from 30 steps to 4.">基于 LTX-2.3，先用 Teacher Forcing 训练块因果模型，再混合 Diffusion Forcing，最后用 Self Replay Forcing 重放模型自己生成的历史。结合 DMD 与感知损失，将推理从 30 步蒸馏至 4 步。</span></li>
@@ -201,7 +203,7 @@
       </article>
       <article class="record" id="kuaishou">
         <img src="./assets/kuaishou.webp" alt="">
-        <div><h3 data-en="Kuaishou · Foundation Models and Applications">快手 · 基础大模型与应用部</h3><time data-en="Jan – Jun 2026">2026.01 — 2026.06</time></div>
+        <div><h3><a data-site-link href="/work/kuaishou/" data-en="Kuaishou · Foundation Models and Applications">快手 · 基础大模型与应用部</a></h3><time data-en="Jan – Jun 2026">2026.01 — 2026.06</time></div>
         <ul class="work-points">
           <li><strong data-en="Editing pipeline.">项目目标：</strong> <span data-en="The team already produced product showcases to bring viewers to live streams. I reused its footage filters and added Qwen3-14B scriptwriting, IndexTTS-2 narration, cover generation and final editing to produce a motivational voiceover format.">团队已有为直播间引流的商品展示短片，我负责新增励志旁白类带货视频。复用素材筛选环节后，串联 Qwen3-14B 写稿、IndexTTS-2 配音、封面生成和混剪，打通从原始素材到成片的流程。</span></li>
           <li><strong data-en="Shot selection and music.">去重与卡点：</strong> <span data-en="I removed duplicates by file path, source shot and visual similarity (aHash). The model chooses music by style and beat timestamps before writing; after narration, the pipeline checks the actual cut times against the music library. If another track fits better, both versions go to editing. Only cuts within 0.25 seconds of a beat are retimed.">按文件路径、同源分镜和画面相似度（aHash）做三层去重。写稿前，模型按风格和鼓点选曲；配音后，再用实际切换时间复核曲库。有更合适的曲子就各出一版，只对距鼓点不超过 0.25 秒的切换点做变速对齐。</span></li>
@@ -211,7 +213,7 @@
       </article>
       <article class="record" id="csg">
         <img src="./assets/csg.webp" alt="">
-        <div><h3 data-en="China Southern Power Grid · Digital Substations">南方电网 · 数字变电事业部</h3><time data-en="Sep – Nov 2025">2025.09 — 2025.11</time></div>
+        <div><h3><a data-site-link href="/work/csg/" data-en="China Southern Power Grid · Digital Substations">南方电网 · 数字变电事业部</a></h3><time data-en="Sep – Nov 2025">2025.09 — 2025.11</time></div>
         <ul class="work-points">
           <li><strong data-en="Field data.">任务与数据：</strong> <span data-en="In Guangzhou and Hainan, I worked on recognizing worker safety behaviors in substation camera footage. I collected and annotated examples of on-site work and supplemented them with generated images and video.">在广州、海南参与变电站作业安全识别。围绕现场摄像头需要识别的作业行为，采集并标注真实样本，再用生成图像和视频补充训练数据。</span></li>
           <li><strong data-en="Recognition.">识别方法：</strong> <span data-en="Rather than classify behaviors with a detector on the whole frame, I first localized each worker and then classified behaviors within the person crop. In the project comparison, accuracy improved by 25.8% over direct detection. My equipment-detection work covered 17 types of energized components.">不直接在整帧里判断行为，而是先检测人员，再在每个人的裁剪区域做行为分类。项目对比中，准确度较直接目标检测提升 25.8%。设备检测部分覆盖 17 类带电部件。</span></li>
